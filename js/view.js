@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const { T, SIDE, BIOMES, piece, groundTile, drawObj } = root.CDArt;
-  const { OBJ } = root.CDData;
+  const { OBJ } = root.CDData, { t } = root.CDI18n;
 
   class View {
     constructor(cv, mini) {
@@ -83,7 +83,7 @@
       const x0 = Math.max(0, Math.floor(cam.x / T) - 1), y0 = Math.max(0, Math.floor(cam.y / T) - 1), x1 = Math.min(G.w - 1, Math.ceil((cam.x + this.W / cam.z) / T) + 1), y1 = Math.min(G.h - 1, Math.ceil((cam.y + this.H / cam.z) / T) + 1);
 
       // линии превращения
-      for (const [y, col] of [[0, SIDE[0].ring], [G.h - 1, SIDE[1].ring]]) { c.fillStyle = col; c.globalAlpha = 0.28; c.fillRect(0, y * T, G.w * T, T); c.globalAlpha = 0.6; c.fillStyle = '#fff'; c.font = '600 20px Bahnschrift, Segoe UI, sans-serif'; c.textAlign = 'center'; for (let x = 4; x < G.w; x += 12) c.fillText(y ? 'Превращение чёрных пешек' : 'Превращение белых пешек', x * T, y * T + 31); c.globalAlpha = 1; }
+      for (const [y, col] of [[0, SIDE[0].ring], [G.h - 1, SIDE[1].ring]]) { c.fillStyle = col; c.globalAlpha = 0.28; c.fillRect(0, y * T, G.w * T, T); c.globalAlpha = 0.6; c.fillStyle = '#fff'; c.font = '600 20px Bahnschrift, Segoe UI, sans-serif'; c.textAlign = 'center'; for (let x = 4; x < G.w; x += 12) c.fillText(y ? t('Black pawns promote here') : t('White pawns promote here'), x * T, y * T + 31); c.globalAlpha = 1; }
       this.drawReach(x0, y0, x1, y1);
 
       const rows = new Map();
@@ -198,12 +198,12 @@
           c.fillStyle = cv === 2 ? '#7fd0ff' : '#ffd772'; c.strokeStyle = '#14201c'; c.lineWidth = 2; c.beginPath(); c.moveTo(X - 7, Y - 7); c.lineTo(X + 7, Y - 7); c.lineTo(X + 7, Y + 1); c.quadraticCurveTo(X + 5, Y + 7, X, Y + 9); c.quadraticCurveTo(X - 5, Y + 7, X - 7, Y + 1); c.closePath(); c.fill(); c.stroke();
         }
         const cost = S.reach.cost[S.path[S.path.length - 1]];
-        this.chip((from.x + 0.5) * T, from.y * T - 8, `−${cost} ОД, останется ${S.sel.tu - cost}`, '#14201c', '#fff3cf');
+        this.chip((from.x + 0.5) * T, from.y * T - 8, t('−{0} AP, {1} left', cost, S.sel.tu - cost), '#14201c', '#fff3cf');
       }
       if (S.blast) {
         const { x, y, r, p } = S.blast; c.fillStyle = 'rgba(255,110,50,.3)'; c.strokeStyle = '#ff9a5a'; c.lineWidth = 2;
         for (let b = Math.ceil(y - r); b <= y + r; b++) for (let a = Math.ceil(x - r); a <= x + r; a++) if (Math.hypot(a - x, b - y) <= r) { c.fillRect(a * T, b * T, T, T); c.strokeRect(a * T, b * T, T, T); }
-        this.chip((x + 0.5) * T, y * T - 8, p ? `Точность ${p}%` : 'Не достать', p ? '#8a3514' : '#444', '#fff');
+        this.chip((x + 0.5) * T, y * T - 8, p ? t('Accuracy {0}%', p) : t('Out of reach'), p ? '#8a3514' : '#444', '#fff');
       }
       for (const o of S.odds || []) this.chip((o.x + 0.5) * T, o.y * T - 14, o.text, o.bg, '#fff');
     }

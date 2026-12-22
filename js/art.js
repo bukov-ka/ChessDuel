@@ -13,8 +13,8 @@
   const paths = {};
   for (const k in SHAPES) paths[k] = new Path2D(SHAPES[k]);
   const SIDE = [
-    { fill: '#f4ecd8', edge: '#4a4030', ring: '#4f9bd0', disc: '#24465c', name: 'Белые' },
-    { fill: '#2a2624', edge: '#f0a088', ring: '#dd4f33', disc: '#7a2a1c', name: 'Чёрные' },
+    { fill: '#f4ecd8', edge: '#4a4030', ring: '#4f9bd0', disc: '#24465c', name: 'White' },
+    { fill: '#2a2624', edge: '#f0a088', ring: '#dd4f33', disc: '#7a2a1c', name: 'Black' },
   ];
 
   // Силуэт фигуры в квадрате size с центром (cx, cy)
@@ -34,9 +34,9 @@
   }
 
   const BIOMES = {
-    meadow: { name: 'Луга', grass: ['#6f8a4c', '#647f45', '#7b9355'], road: '#b19a6d', mud: '#66603d', water: ['#3f7486', '#569099'], tree: ['#3c6135', '#4d7840', '#6a9450'], bush: '#5b8542', rock: ['#7f8178', '#a3a498'], speck: '#8ba463', mini: '#6f8a4c' },
-    desert: { name: 'Пустыня', grass: ['#c9a873', '#c09d67', '#d2b27f'], road: '#a48255', mud: '#a8834e', water: ['#3e8286', '#5da39c'], tree: ['#52703f', '#6a874a', '#8ea35b'], bush: '#98934f', rock: ['#a1704d', '#c4936a'], speck: '#b18f5b', mini: '#c9a873' },
-    winter: { name: 'Зима', grass: ['#d3dcdf', '#c7d2d7', '#dde5e6'], road: '#a39d92', mud: '#a9b6bb', water: ['#587f98', '#7ba0b4'], tree: ['#2f5350', '#44706a', '#e4ecee'], bush: '#8fa5a0', rock: ['#747f88', '#cdd6da'], speck: '#b9c6cc', mini: '#d3dcdf' },
+    meadow: { name: 'Meadow', grass: ['#6f8a4c', '#647f45', '#7b9355'], road: '#b19a6d', mud: '#66603d', water: ['#3f7486', '#569099'], tree: ['#3c6135', '#4d7840', '#6a9450'], bush: '#5b8542', rock: ['#7f8178', '#a3a498'], speck: '#8ba463', mini: '#6f8a4c' },
+    desert: { name: 'Desert', grass: ['#c9a873', '#c09d67', '#d2b27f'], road: '#a48255', mud: '#a8834e', water: ['#3e8286', '#5da39c'], tree: ['#52703f', '#6a874a', '#8ea35b'], bush: '#98934f', rock: ['#a1704d', '#c4936a'], speck: '#b18f5b', mini: '#c9a873' },
+    winter: { name: 'Winter', grass: ['#d3dcdf', '#c7d2d7', '#dde5e6'], road: '#a39d92', mud: '#a9b6bb', water: ['#587f98', '#7ba0b4'], tree: ['#2f5350', '#44706a', '#e4ecee'], bush: '#8fa5a0', rock: ['#747f88', '#cdd6da'], speck: '#b9c6cc', mini: '#d3dcdf' },
   };
 
   const hash = (x, y, k) => { let h = (x * 374761393 + y * 668265263 + (k || 0) * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };

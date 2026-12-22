@@ -90,3 +90,5 @@ table { width: 100%; border-collapse: collapse; margin: 8px 0; font-variant-nume
 }
 @media (prefers-reduced-motion: reduce) { #bEnd.ready { animation: none; } }
 @media (min-width: 1081px) { #acts { flex-wrap: nowrap; max-width: none; align-items: center; } #acts button { white-space: nowrap; min-height: 56px; } }
+/* правила лежат в разметке на обоих языках, виден только выбранный */
+html[lang=en] .cols[lang=ru], html[lang=ru] .cols[lang=en] { display: none; }

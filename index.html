@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Шахматная дуэль</title>
+<title>Chess Duel</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="cv" aria-label="Поле боя"></canvas>
+<canvas id="cv" aria-label="Battlefield"></canvas>
 
 <div id="hud" hidden>
   <div id="top">
@@ -16,12 +16,12 @@
     <div class="roster enemy" id="ros1"></div>
   </div>
   <div id="side">
-    <canvas id="mini" aria-label="Миникарта"></canvas>
+    <canvas id="mini" aria-label="Minimap"></canvas>
     <div id="tools">
-      <button id="bSpeed" title="Скорость анимации">×1</button>
-      <button id="bSound" title="Звук (M)">Звук: вкл</button>
-      <button id="bHelp" title="Правила (H)">Правила</button>
-      <button id="bMenu" title="Новая партия">Меню</button>
+      <button id="bSpeed" title="Animation speed">×1</button>
+      <button id="bSound" title="Sound (M)">Sound: on</button>
+      <button id="bHelp" title="Rules (H)">Rules</button>
+      <button id="bMenu" title="New game">Menu</button>
     </div>
     <div id="log" aria-live="polite"></div>
   </div>
@@ -29,44 +29,64 @@
     <canvas id="face" width="128" height="128"></canvas>
     <div id="card"></div>
     <div id="acts"></div>
-    <button id="bEnd">Завершить ход<small>Enter</small></button>
+    <button id="bEnd">End turn<small>Enter</small></button>
   </div>
 </div>
 <div id="tip" hidden></div>
 <div id="banner"></div>
 
 <div id="menu" class="modal"><div class="sheet">
-  <h1>Шахматная дуэль</h1>
-  <p class="lead">Шестнадцать фигур, одна карта, стволы вместо правил вежливости. За ход действует одна фигура. Партия длится до гибели короля.</p>
+  <h1>Chess Duel</h1>
+  <p class="lead">Sixteen pieces, one map, guns instead of good manners. One piece acts per turn. The game lasts until a king dies.</p>
   <form id="setup">
-    <fieldset><legend>Противник</legend>
-      <label><input type="radio" name="mode" value="ai" checked><span>Компьютер</span></label>
-      <label><input type="radio" name="mode" value="hot"><span>Вдвоём</span></label>
-      <label><input type="radio" name="mode" value="watch"><span>Смотреть ИИ</span></label></fieldset>
-    <fieldset><legend>Сложность</legend>
-      <label><input type="radio" name="level" value="easy"><span>Лёгкая</span></label>
-      <label><input type="radio" name="level" value="normal" checked><span>Средняя</span></label>
-      <label><input type="radio" name="level" value="hard"><span>Высокая</span></label></fieldset>
-    <fieldset><legend>Карта</legend>
+    <fieldset><legend>Opponent</legend>
+      <label><input type="radio" name="mode" value="ai" checked><span>Computer</span></label>
+      <label><input type="radio" name="mode" value="hot"><span>Two players</span></label>
+      <label><input type="radio" name="mode" value="watch"><span>Watch the AI</span></label></fieldset>
+    <fieldset><legend>Difficulty</legend>
+      <label><input type="radio" name="level" value="easy"><span>Easy</span></label>
+      <label><input type="radio" name="level" value="normal" checked><span>Normal</span></label>
+      <label><input type="radio" name="level" value="hard"><span>Hard</span></label></fieldset>
+    <fieldset><legend>Map</legend>
       <label><input type="radio" name="size" value="36x34"><span>36×34</span></label>
       <label><input type="radio" name="size" value="44x42" checked><span>44×42</span></label>
       <label><input type="radio" name="size" value="56x52"><span>56×52</span></label></fieldset>
-    <fieldset><legend>Местность</legend>
-      <label><input type="radio" name="biome" value="any" checked><span>Любая</span></label>
-      <label><input type="radio" name="biome" value="meadow"><span>Луга</span></label>
-      <label><input type="radio" name="biome" value="desert"><span>Пустыня</span></label>
-      <label><input type="radio" name="biome" value="winter"><span>Зима</span></label></fieldset>
-    <fieldset class="wide"><legend>Условия</legend>
-      <label><input type="checkbox" name="fog" checked><span>Туман войны</span></label>
-      <label><input type="checkbox" name="mirror"><span>Зеркальная карта</span></label>
-      <label class="seed">Номер карты <input type="text" name="seed" inputmode="numeric" placeholder="случайный" maxlength="9"></label></fieldset>
-    <div class="row"><button class="go" type="submit">Начать партию</button><button type="button" id="mHelp">Правила</button><button type="button" id="mBack" hidden>Вернуться в игру</button></div>
+    <fieldset><legend>Terrain</legend>
+      <label><input type="radio" name="biome" value="any" checked><span>Any</span></label>
+      <label><input type="radio" name="biome" value="meadow"><span>Meadow</span></label>
+      <label><input type="radio" name="biome" value="desert"><span>Desert</span></label>
+      <label><input type="radio" name="biome" value="winter"><span>Winter</span></label></fieldset>
+    <fieldset class="wide"><legend>Conditions</legend>
+      <label><input type="checkbox" name="fog" checked><span>Fog of war</span></label>
+      <label><input type="checkbox" name="mirror"><span>Mirrored map</span></label>
+      <label class="seed">Map number <input type="text" name="seed" inputmode="numeric" placeholder="random" maxlength="9"></label></fieldset>
+    <fieldset class="wide"><legend>Language / Язык</legend>
+      <label><input type="radio" name="lang" value="en"><span lang="en">English</span></label>
+      <label><input type="radio" name="lang" value="ru"><span lang="ru">Русский</span></label></fieldset>
+    <div class="row"><button class="go" type="submit">Start game</button><button type="button" id="mHelp">Rules</button><button type="button" id="mBack" hidden>Back to game</button></div>
   </form>
 </div></div>
 
 <div id="help" class="modal" hidden><div class="sheet">
-  <h2>Правила</h2>
-  <div class="cols"><div>
+  <h2>Rules</h2>
+  <div class="cols" lang="en"><div>
+    <h3>Turns</h3>
+    <p>Pick <b>one</b> piece and spend its action points (AP) on steps, shots and abilities in any order. Once it has done anything, no other piece can act this turn. Only half the AP comes back each turn, so running a lone queen everywhere is a poor plan.</p>
+    <h3>Shooting</h3>
+    <p>Hit chance is shown above each enemy; hover to see how it adds up. Crates and sandbags give −22, walls and rocks −42, but only from the side they stand on. Flank the target: you hit more often, and the critical chance is 25% instead of 5%. Cover can be destroyed, and barrels explode.</p>
+    <h3>Overwatch</h3>
+    <p>A piece on overwatch fires once at the first enemy that moves in its sight. It stays on overwatch until it fires or starts acting. This is your “defended square”.</p>
+  </div><div>
+    <h3>From chess</h3>
+    <p><b>Power line:</b> the rook gets +20 accuracy along ranks and files, the bishop along diagonals, the queen along both.</p>
+    <p><b>The knight</b> leaps in an L over any obstacle and is harder to hit from overwatch.</p>
+    <p><b>Promotion:</b> a pawn that reaches the last row becomes a queen.</p>
+    <p><b>Castling:</b> once per game the king swaps places with his rook at any distance, unless he is in check.</p>
+    <p><b>Check:</b> an enemy you can see has your king in its sights. The king loses at most 40 HP per turn, so there is always time to respond.</p>
+    <h3>Controls</h3>
+    <p>Click to select, move and shoot. Drag or <kbd>WASD</kbd> to move the map, wheel to zoom. <kbd>1</kbd>–<kbd>4</kbd> weapons, <kbd>O</kbd> overwatch, <kbd>Tab</kbd> next piece, <kbd>C</kbd> centre on the piece, <kbd>Enter</kbd> end turn. On a touch screen the first tap previews and the second confirms.</p>
+  </div></div>
+  <div class="cols" lang="ru"><div>
     <h3>Ход</h3>
     <p>Выберите <b>одну</b> фигуру и тратьте её очки действий (ОД) на шаги, выстрелы и приёмы в любом порядке. Как только она что-то сделала, другие в этот ход не ходят. ОД восстанавливаются наполовину за ход, поэтому гонять одного ферзя невыгодно.</p>
     <h3>Огонь</h3>
@@ -83,13 +103,14 @@
     <h3>Управление</h3>
     <p>Щелчок: выбрать, идти, стрелять. Перетаскивание или <kbd>WASD</kbd>: карта. Колесо: масштаб. <kbd>1</kbd>–<kbd>4</kbd> оружие, <kbd>O</kbd> дозор, <kbd>Tab</kbd> следующая фигура, <kbd>C</kbd> к фигуре, <kbd>Enter</kbd> конец хода. На сенсорном экране первое касание показывает, второе выполняет.</p>
   </div></div>
-  <div class="row"><button class="go" id="hClose">Понятно</button></div>
+  <div class="row"><button class="go" id="hClose">Got it</button></div>
 </div></div>
 
-<div id="curtain" class="modal opaque" hidden><div class="sheet small"><h2 id="cuT"></h2><p>Передайте устройство сопернику. Поле скрыто.</p><div class="row"><button class="go" id="cuGo">Начать ход</button></div></div></div>
+<div id="curtain" class="modal opaque" hidden><div class="sheet small"><h2 id="cuT"></h2><p>Pass the device to your opponent. The field is hidden.</p><div class="row"><button class="go" id="cuGo">Start turn</button></div></div></div>
 <div id="over" class="modal" hidden><div class="sheet small"><h2 id="ovT"></h2><p id="ovP"></p><table id="ovS"></table>
-  <div class="row"><button class="go" id="ovNew">Новая партия</button><button id="ovLook">Осмотреть поле</button></div></div></div>
+  <div class="row"><button class="go" id="ovNew">New game</button><button id="ovLook">View the field</button></div></div></div>
 
+<script src="js/i18n.js"></script>
 <script src="js/data.js"></script>
 <script src="js/map.js"></script>
 <script src="js/engine.js"></script>

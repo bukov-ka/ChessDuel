@@ -220,18 +220,18 @@
       const add = (label, v) => { if (v) { p += v; if (parts) parts.push([label, Math.round(v)]); } };
       if (parts) parts.push([m.name, m.acc]);
       if (m.kind === 'gun') {
-        if (d > m.opt) add('Дистанция', -(d - m.opt) * m.fall);
-        if (m.close && d < m.close) add('Слишком близко', -(m.close - d) * 9);
-        if (s) add('Листва', -s * 10);
+        if (d > m.opt) add('Distance', -(d - m.opt) * m.fall);
+        if (m.close && d < m.close) add('Too close', -(m.close - d) * 9);
+        if (s) add('Foliage', -s * 10);
         const c = this.coverVs(tx, ty, fx, fy);
-        if (c) add(c === 2 ? 'Полное укрытие' : 'Укрытие', c === 2 ? -RULES.coverFull : -RULES.coverHalf);
-        else if (d > 1.5 && this.map.obj[this.i(tx, ty)] === 'bush') add('Цель в кустах', -RULES.bushCover);
-        if (d > 1.5 && this.onLine(u, fx, fy, tx, ty)) add('Линия силы', RULES.lineBonus);
+        if (c) add(c === 2 ? 'Full cover' : 'Cover', c === 2 ? -RULES.coverFull : -RULES.coverHalf);
+        else if (d > 1.5 && this.map.obj[this.i(tx, ty)] === 'bush') add('Target in a bush', -RULES.bushCover);
+        if (d > 1.5 && this.onLine(u, fx, fy, tx, ty)) add('Power line', RULES.lineBonus);
       }
       const k = this.king(u.side);
-      if (k && k !== u && k.alive && Game.dist(k.x, k.y, fx, fy) <= RULES.auraRadius) add('Король рядом', RULES.auraBonus);
-      if (o && o.jump) add('Цель в прыжке', -RULES.jumpDodge);
-      if (o && o.react) add('Дозор', -p * (1 - RULES.owAcc));
+      if (k && k !== u && k.alive && Game.dist(k.x, k.y, fx, fy) <= RULES.auraRadius) add('King nearby', RULES.auraBonus);
+      if (o && o.jump) add('Target leaping', -RULES.jumpDodge);
+      if (o && o.react) add('Overwatch', -p * (1 - RULES.owAcc));
       return Math.max(3, Math.min(97, Math.round(p)));
     }
     critChance(m, tx, ty, fx, fy) { return m.kind === 'gun' || m.kind === 'melee' ? (this.coverVs(tx, ty, fx, fy) ? 5 : 25) : 0; }

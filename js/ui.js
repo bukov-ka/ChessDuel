@@ -1,7 +1,7 @@
 // Управление, интерфейс, анимации событий, звук.
 (function () {
   'use strict';
-  const { MODES, PIECES, RULES } = CDData, Game = CDGame, { T, SIDE, piece } = CDArt;
+  const { MODES, PIECES, RULES } = CDData, Game = CDGame, { T, SIDE, piece } = CDArt, { t } = CDI18n;
   const $ = id => document.getElementById(id);
   const view = new CDView($('cv'), $('mini'));
   // viewer: чья сторона смотрит (-1 — видно всё, -2 — ничего)
@@ -54,9 +54,9 @@
         await anim(jump ? 250 : 95, k => { u.rx = px + (u.x - px) * k; u.ry = py + (u.y - py) * k; u.air = jump && k < 1 ? Math.sin(k * Math.PI) : 0; });
         refreshPanel();
       },
-      async spotted({ u, fresh }) { if (own(u)) { for (const e of fresh) view.float(e.x, e.y, 'Замечен!', '#ffd772'); log('Замечены: ' + fresh.map(e => e.p.name + ' ' + cell(e.x, e.y)).join(', ')); await wait(250); } },
-      async promo({ u }) { if (!see(u)) return; play('good'); view.burst(u.x, u.y, 40, ['#ffd772', '#fff', '#d9ac4a'], 190); banner('Пешка стала ферзём!', own(u) ? 'good' : 'bad'); log('Превращение в ферзя на ' + cell(u.x, u.y), own(u) ? 'good' : 'bad'); rosters(); await wait(700); },
-      async react({ u, target }) { if (!see(u) && !see(target)) return; view.keep(target.x, target.y); if (see(u)) view.float(u.x, u.y, 'Дозор!', '#ffd772', true); log(`${u.p.name} стреляет из дозора`, own(u) ? 'good' : 'bad'); await wait(380); },
+      async spotted({ u, fresh }) { if (own(u)) { for (const e of fresh) view.float(e.x, e.y, t('Spotted!'), '#ffd772'); log(t('Spotted: ') + fresh.map(e => t(e.p.name) + ' ' + cell(e.x, e.y)).join(', ')); await wait(250); } },
+      async promo({ u }) { if (!see(u)) return; play('good'); view.burst(u.x, u.y, 40, ['#ffd772', '#fff', '#d9ac4a'], 190); banner(t('A pawn becomes a queen!'), own(u) ? 'good' : 'bad'); log(t('Promotion to queen at {0}', cell(u.x, u.y)), own(u) ? 'good' : 'bad'); rosters(); await wait(700); },
+      async react({ u, target }) { if (!see(u) && !see(target)) return; view.keep(target.x, target.y); if (see(u)) view.float(u.x, u.y, t('Overwatch!'), '#ffd772', true); log(t('{0} fires from overwatch', t(u.p.name)), own(u) ? 'good' : 'bad'); await wait(380); },
       async shot({ u, m, tx, ty, hit, last }) {
         if (!see(u) && !seeTile(tx, ty)) return;
         if (see(u) && !own(u)) { if (view.keep(u.x, u.y)) await wait(260); }
@@ -70,16 +70,16 @@
         view.shots = view.shots.filter(s => !list.includes(s));
         if (last) await wait(110);
       },
-      async miss({ t }) { if (see(t)) view.float(t.x, t.y, 'Мимо', '#d6dbd0'); await wait(60); },
-      async dmg({ t, v, crit }) { if (!see(t)) return; t.flash = 1; play('hit'); view.float(t.x, t.y, (crit ? 'Крит −' : '−') + v, crit ? '#ffb02e' : '#ff7a5c', crit || v > 35); view.burst(t.x, t.y, 9, ['#ff7a5c', '#ffd0a0'], 110); refreshPanel(); rosters(); await wait(130); },
-      async guard({ t }) { if (see(t)) view.float(t.x, t.y, 'Телохранители закрыли короля', '#9fd8ff'); await wait(80); },
-      async death({ t, by }) {
+      async miss({ t: v }) { if (see(v)) view.float(v.x, v.y, t('Miss'), '#d6dbd0'); await wait(60); },
+      async dmg({ t: q, v, crit }) { if (!see(q)) return; q.flash = 1; play('hit'); view.float(q.x, q.y, (crit ? t('Crit −') : '−') + v, crit ? '#ffb02e' : '#ff7a5c', crit || v > 35); view.burst(q.x, q.y, 9, ['#ff7a5c', '#ffd0a0'], 110); refreshPanel(); rosters(); await wait(130); },
+      async guard({ t: v }) { if (see(v)) view.float(v.x, v.y, t('Bodyguards shield the king'), '#9fd8ff'); await wait(80); },
+      async death({ t: v }) {
         rosters();
-        if (see(t) || own(t)) { play('death'); view.burst(t.x, t.y, 32, [SIDE[t.side].fill, SIDE[t.side].ring, '#777'], 170); log(`${SIDE[t.side].name}: ${t.p.name} выбывает (${cell(t.x, t.y)})`, own(t) ? 'bad' : 'good'); await wait(420); }
+        if (see(v) || own(v)) { play('death'); view.burst(v.x, v.y, 32, [SIDE[v.side].fill, SIDE[v.side].ring, '#777'], 170); log(t('{0}: {1} is out ({2})', t(SIDE[v.side].name), t(v.p.name), cell(v.x, v.y)), own(v) ? 'bad' : 'good'); await wait(420); }
       },
       async heal({ t, v }) { if (!see(t)) return; play('heal'); view.float(t.x, t.y, '+' + v, '#a5e070', true); view.burst(t.x, t.y, 14, ['#a5e070', '#fff'], 70); rosters(); await wait(380); },
-      async ow({ u }) { if (!see(u)) return; play('ow'); view.float(u.x, u.y, 'Дозор', '#ffd772'); await wait(260); },
-      async castle({ k, rook }) { for (const u of [k, rook]) if (see(u)) view.burst(u.x, u.y, 26, ['#ffd772', '#fff'], 130); k.rx = k.x; k.ry = k.y; rook.rx = rook.x; rook.ry = rook.y; if (see(k)) { view.keep(k.x, k.y); play('good'); banner('Рокировка', own(k) ? 'good' : 'bad'); log(SIDE[k.side].name + ': рокировка'); await wait(650); } },
+      async ow({ u }) { if (!see(u)) return; play('ow'); view.float(u.x, u.y, t('Overwatch'), '#ffd772'); await wait(260); },
+      async castle({ k, rook }) { for (const u of [k, rook]) if (see(u)) view.burst(u.x, u.y, 26, ['#ffd772', '#fff'], 130); k.rx = k.x; k.ry = k.y; rook.rx = rook.x; rook.ry = rook.y; if (see(k)) { view.keep(k.x, k.y); play('good'); banner(t('Castling'), own(k) ? 'good' : 'bad'); log(t('{0}: castling', t(SIDE[k.side].name))); await wait(650); } },
       async lob({ u, m, tx, ty }) {
         if (!see(u) && !seeTile(tx, ty)) return;
         if (!own(u)) { view.keep(tx, ty); await wait(200); }
@@ -104,7 +104,7 @@
     view.load(G, c.biome === 'any' ? names[c.seed % 3] : c.biome);
     $('hud').hidden = false; for (const m of ['menu', 'over', 'curtain', 'help']) $(m).hidden = true;
     $('mBack').hidden = false; $('log').textContent = '';
-    log('Карта № ' + c.seed);
+    log(t('Map no. {0}', c.seed));
     beginTurn();
   }
   const human = side => cfg.mode === 'hot' || (cfg.mode === 'ai' && side === 0);
@@ -115,7 +115,7 @@
     if (G.winner !== null) return finish();
     if (cfg.mode === 'hot' && G.opts.fog && G.turnNo > 1) {
       S.busy = true; S.viewer = -2; $('log').textContent = ''; rosters();
-      $('cuT').textContent = 'Ход: ' + SIDE[G.turn].name.toLowerCase(); $('curtain').hidden = false; $('cuGo').focus();
+      $('cuT').textContent = t(G.turn ? 'Black to move' : 'White to move'); $('curtain').hidden = false; $('cuGo').focus();
       await new Promise(r => ($('cuGo').onclick = r));
       if (id !== gameId) return;
       $('curtain').hidden = true; view.floats = [];
@@ -124,8 +124,8 @@
     if (S.viewer >= 0) S.check = G.checkers(S.viewer);
     rosters(); header();
     if (S.viewer >= 0 && G.turn === S.viewer) {
-      if (S.check.length) { banner('Шах!', 'bad', 1800); play('check'); log('Шах! На прицеле: ' + S.check.map(e => e.p.name + ' ' + cell(e.x, e.y)).join(', '), 'bad'); }
-      else if (cfg.mode === 'ai') banner('Ваш ход', '', 900);
+      if (S.check.length) { banner(t('Check!'), 'bad', 1800); play('check'); log(t('Check! In their sights: ') + S.check.map(e => t(e.p.name) + ' ' + cell(e.x, e.y)).join(', '), 'bad'); }
+      else if (cfg.mode === 'ai') banner(t('Your turn'), '', 900);
     }
     if (human(G.turn)) { S.busy = false; refreshPanel(); return; }
     S.busy = true; refreshPanel();
@@ -140,7 +140,7 @@
   async function endTurn() {
     if (S.busy || !human(G.turn) || G.winner !== null) return;
     S.busy = true;
-    if (S.viewer >= 0 && !!G.checkers(1 - G.turn).length && G.visible(G.turn, G.king(1 - G.turn))) { log('Вражеский король под шахом', 'good'); }
+    if (S.viewer >= 0 && !!G.checkers(1 - G.turn).length && G.visible(G.turn, G.king(1 - G.turn))) { log(t('The enemy king is in check'), 'good'); }
     await G.endTurn(); beginTurn();
   }
   async function act(fn) {
@@ -161,10 +161,10 @@
     const w = G.winner, k = G.king(1 - w); view.glide(k.x, k.y);
     const win = cfg.mode !== 'ai' || w === 0;
     play(win ? 'good' : 'death');
-    $('ovT').textContent = cfg.mode === 'ai' ? (w === 0 ? 'Мат. Победа!' : 'Ваш король пал') : 'Победили ' + SIDE[w].name.toLowerCase();
-    $('ovP').textContent = `Партия длилась ${Math.ceil(G.turnNo / 2)} ходов. Карта № ${cfg.seed}.`;
+    $('ovT').textContent = cfg.mode === 'ai' ? t(w === 0 ? 'Checkmate. You win!' : 'Your king has fallen') : t(w ? 'Black wins' : 'White wins');
+    $('ovP').textContent = t('Turns played: {0}. Map no. {1}.', Math.ceil(G.turnNo / 2), cfg.seed);
     const row = (n, f) => `<tr><td>${n}</td><td>${f(0)}</td><td>${f(1)}</td></tr>`, st = G.stats;
-    $('ovS').innerHTML = '<tr><th></th><th>Белые</th><th>Чёрные</th></tr>' + row('Уцелело фигур', s => G.team(s).length) + row('Сбито фигур', s => st[s].kills) + row('Урон', s => st[s].dmg) + row('Точность', s => (st[s].shots ? Math.round(100 * st[s].hits / st[s].shots) : 0) + '%');
+    $('ovS').innerHTML = `<tr><th></th><th>${t('White')}</th><th>${t('Black')}</th></tr>` + row(t('Pieces left'), s => G.team(s).length) + row(t('Kills'), s => st[s].kills) + row(t('Damage'), s => st[s].dmg) + row(t('Accuracy'), s => (st[s].shots ? Math.round(100 * st[s].hits / st[s].shots) : 0) + '%');
     setTimeout(() => { if (G.winner !== null) $('over').hidden = false; }, 1300);
   }
 
@@ -177,7 +177,7 @@
     const u = S.sel; S.odds = [];
     if (!u) { S.reach = null; return; }
     S.shotCost = MODES[u.p.modes[0]].tu; S.reach = G.reach(u);
-    if (S.mode === 'castle') { S.odds = G.castleRooks(u.side).map(r => ({ x: r.x, y: r.y, text: 'Сюда', bg: '#7a5c14' })); return; }
+    if (S.mode === 'castle') { S.odds = G.castleRooks(u.side).map(r => ({ x: r.x, y: r.y, text: t('Here'), bg: '#7a5c14' })); return; }
     const m = MODES[S.mode];
     if (m.kind === 'heal') { S.odds = G.team(u.side).filter(a => a.hp < a.maxHp && Game.dist(a.x, a.y, u.x, u.y) <= m.max).map(a => ({ x: a.x, y: a.y, text: '+' + Math.min(m.heal, a.maxHp - a.hp), bg: '#3f7a2c' })); return; }
     if (m.kind === 'blast') return;
@@ -187,66 +187,66 @@
       if (p) S.odds.push({ x: e.x, y: e.y, text: p + '%', bg: p >= 65 ? '#3f7a2c' : p >= 35 ? '#946a12' : '#8a3420' });
     }
   }
-  function hoverAt(t, sx, sy) {
-    S.hover = t; S.path = null; S.blast = null;
-    if (!G || !t || S.busy) { hideTip(); return paintCost(); }
-    const u = S.sel, m = u && MODES[S.mode], e = G.unitAt(t.x, t.y), seenE = e && view.canSee(e) ? e : null;
-    if (m && m.kind === 'blast') { const p = G.blastChance(u, m, t.x, t.y); S.blast = { x: t.x, y: t.y, r: m.radius, p }; hideTip(); return paintCost(p ? m.tu : 0); }
+  function hoverAt(at, sx, sy) {
+    S.hover = at; S.path = null; S.blast = null;
+    if (!G || !at || S.busy) { hideTip(); return paintCost(); }
+    const u = S.sel, m = u && MODES[S.mode], e = G.unitAt(at.x, at.y), seenE = e && view.canSee(e) ? e : null;
+    if (m && m.kind === 'blast') { const p = G.blastChance(u, m, at.x, at.y); S.blast = { x: at.x, y: at.y, r: m.radius, p }; hideTip(); return paintCost(p ? m.tu : 0); }
     if (seenE) { tipUnit(seenE, sx, sy); return paintCost(u && seenE.side !== u.side && m ? m.tu : 0); }
-    const o = G.objAt(t.x, t.y);
-    if (u && S.reach && S.reach.cost[G.i(t.x, t.y)] > 0) {
-      S.path = Game.path(S.reach, G.i(t.x, t.y)); hideTip();
-      return paintCost(S.reach.cost[G.i(t.x, t.y)]);
+    const o = G.objAt(at.x, at.y);
+    if (u && S.reach && S.reach.cost[G.i(at.x, at.y)] > 0) {
+      S.path = Game.path(S.reach, G.i(at.x, at.y)); hideTip();
+      return paintCost(S.reach.cost[G.i(at.x, at.y)]);
     }
     if (o) {
-      const q = CDData.OBJ[o], p = o === 'barrel' && m && m.kind === 'gun' ? G.chance(u, m, u.x, u.y, null, t.x, t.y) : 0;
-      showTip(`<b>${q.name}</b><br><em>${q.cover === 2 ? 'Полное укрытие, −42' : q.cover ? 'Половинчатое укрытие, −22' : 'Скрывает стоящего, −12'}${q.explosive ? '. Взрывается' : ''}</em>${p ? `<div class="big">${p}%</div>Щелчок: выстрелить в бочку` : ''}`, sx, sy);
+      const q = CDData.OBJ[o], p = o === 'barrel' && m && m.kind === 'gun' ? G.chance(u, m, u.x, u.y, null, at.x, at.y) : 0;
+      showTip(`<b>${t(q.name)}</b><br><em>${t(q.cover === 2 ? 'Full cover, −42' : q.cover ? 'Half cover, −22' : 'Conceals whoever stands in it, −12')}${q.explosive ? t('. Explodes') : ''}</em>${p ? `<div class="big">${p}%</div>${t('Click to shoot the barrel')}` : ''}`, sx, sy);
     } else hideTip();
     paintCost();
   }
   function tipUnit(e, sx, sy) {
     const u = S.sel, m = u && MODES[S.mode];
-    let h = `<b>${e.p.name}</b> <em>${e.p.role}, ${cell(e.x, e.y)}</em><br>HP ${e.hp}/${e.maxHp}${e.armor ? ', броня ' + e.armor : ''}${e.ow ? ', в дозоре' : ''}`;
+    let h = `<b>${t(e.p.name)}</b> <em>${t(e.p.role)}, ${cell(e.x, e.y)}</em><br>HP ${e.hp}/${e.maxHp}${e.armor ? t(', armour ') + e.armor : ''}${e.ow ? t(', on overwatch') : ''}`;
     if (u && m && e.side !== u.side && (m.kind === 'gun' || m.kind === 'melee')) {
       const parts = [], p = G.chance(u, m, u.x, u.y, e, e.x, e.y, parts), a = m.pierce ? 0 : e.armor;
-      if (p) h += `<div class="big">${p}%${m.shots > 1 ? ' × ' + m.shots : ''}</div>Урон ${Math.max(1, m.dmg[0] - a)}–${Math.max(1, m.dmg[1] - a)}, крит ${G.critChance(m, e.x, e.y, u.x, u.y)}%<dl>` + parts.map(([l, v], i) => `<dt>${l}</dt><dd class="${i ? (v < 0 ? 'm' : 'p') : ''}">${i && v > 0 ? '+' : ''}${String(v).replace('-', '−')}</dd>`).join('') + '</dl>' + (u.tu < m.tu ? '<em>Не хватает ОД</em>' : '');
-      else h += `<br><em>${Game.dist(u.x, u.y, e.x, e.y) > m.max ? 'Слишком далеко для этого оружия' : 'Нет линии огня'}</em>`;
+      if (p) h += `<div class="big">${p}%${m.shots > 1 ? ' × ' + m.shots : ''}</div>${t('Damage')} ${Math.max(1, m.dmg[0] - a)}–${Math.max(1, m.dmg[1] - a)}, ${t('crit')} ${G.critChance(m, e.x, e.y, u.x, u.y)}%<dl>` + parts.map(([l, v], i) => `<dt>${t(l)}</dt><dd class="${i ? (v < 0 ? 'm' : 'p') : ''}">${i && v > 0 ? '+' : ''}${String(v).replace('-', '−')}</dd>`).join('') + '</dl>' + (u.tu < m.tu ? `<em>${t('Not enough AP')}</em>` : '');
+      else h += `<br><em>${Game.dist(u.x, u.y, e.x, e.y) > m.max ? t('Too far for this weapon') : t('No line of fire')}</em>`;
     }
     showTip(h, sx, sy);
   }
   function showTip(html, sx, sy) { const t = $('tip'); t.innerHTML = html; t.hidden = false; const r = t.getBoundingClientRect(); t.style.left = Math.max(4, Math.min(innerWidth - r.width - 8, sx + 18)) + 'px'; t.style.top = Math.max(4, sy + 18 + r.height > innerHeight ? sy - r.height - 12 : sy + 18) + 'px'; }
   function hideTip() { $('tip').hidden = true; }
 
-  async function click(t) {
-    if (!t || !G || S.busy || !human(G.turn)) return;
-    const u = S.sel, e = G.unitAt(t.x, t.y), vis = e && G.visible(G.turn, e) ? e : null, m = u && MODES[S.mode];
+  async function click(at) {
+    if (!at || !G || S.busy || !human(G.turn)) return;
+    const u = S.sel, e = G.unitAt(at.x, at.y), vis = e && G.visible(G.turn, e) ? e : null, m = u && MODES[S.mode];
     if (S.mode === 'castle' && vis && vis.side === G.turn && vis.type === 'R') return act(() => G.castle(G.turn, vis));
-    if (m && m.kind === 'heal' && vis && vis.side === G.turn && S.odds.some(o => o.x === t.x && o.y === t.y)) return G.usable(u, m) ? act(() => G.attack(u, S.mode, t.x, t.y)) : toast('Не хватает ОД');
+    if (m && m.kind === 'heal' && vis && vis.side === G.turn && S.odds.some(o => o.x === at.x && o.y === at.y)) return G.usable(u, m) ? act(() => G.attack(u, S.mode, at.x, at.y)) : toast(t('Not enough AP'));
     if (m && m.kind === 'blast' && !(vis && vis.side === G.turn)) {
-      if (!G.usable(u, m)) return toast(u.tu < m.tu ? 'Не хватает ОД' : 'Заряды кончились');
-      if (!G.blastChance(u, m, t.x, t.y)) return toast('Не достать');
-      return act(() => G.attack(u, S.mode, t.x, t.y));
+      if (!G.usable(u, m)) return toast(t(u.tu < m.tu ? 'Not enough AP' : 'No charges left'));
+      if (!G.blastChance(u, m, at.x, at.y)) return toast(t('Out of reach'));
+      return act(() => G.attack(u, S.mode, at.x, at.y));
     }
     if (vis && vis.side === G.turn) {
       if (vis === u) return;
-      if (G.active && G.active !== vis) return toast(`В этот ход действует ${G.active.p.name.toLowerCase()}`);
+      if (G.active && G.active !== vis) return toast(t('Already acting this turn: {0}', t(G.active.p.name)));
       return select(vis);
     }
     if (!u) return;
-    if (vis || G.objAt(t.x, t.y) === 'barrel') {
+    if (vis || G.objAt(at.x, at.y) === 'barrel') {
       if (!m || m.kind === 'heal') return;
-      if (!G.chance(u, m, u.x, u.y, vis, t.x, t.y)) return vis ? toast('Нет линии огня или слишком далеко') : undefined;
-      if (!G.usable(u, m)) return toast('Не хватает ОД');
-      return act(() => G.attack(u, S.mode, t.x, t.y));
+      if (!G.chance(u, m, u.x, u.y, vis, at.x, at.y)) return vis ? toast(t('No line of fire or too far')) : undefined;
+      if (!G.usable(u, m)) return toast(t('Not enough AP'));
+      return act(() => G.attack(u, S.mode, at.x, at.y));
     }
-    const j = G.i(t.x, t.y);
+    const j = G.i(at.x, at.y);
     if (S.reach && S.reach.cost[j] > 0) return act(() => G.move(u, j));
   }
 
   // ---- Панели ----------------------------------------------------------------
   function header() {
-    $('turnName').textContent = G.winner !== null ? 'Партия окончена' : cfg.mode === 'ai' ? (G.turn ? 'Ход противника' : 'Ваш ход') : 'Ход: ' + SIDE[G.turn].name.toLowerCase();
-    $('turnSub').textContent = 'Ход ' + Math.ceil(G.turnNo / 2) + (S.check.length && G.winner === null ? ', король под шахом' : '');
+    $('turnName').textContent = G.winner !== null ? t('Game over') : cfg.mode === 'ai' ? t(G.turn ? "Opponent's turn" : 'Your turn') : t(G.turn ? 'Black to move' : 'White to move');
+    $('turnSub').textContent = t('Turn ') + Math.ceil(G.turnNo / 2) + (S.check.length && G.winner === null ? t(', king in check') : '');
   }
   const icons = {};
   function icon(type, side) {
@@ -262,7 +262,7 @@
         // о скрытых туманом врагах известны только потери
         const known = S.viewer === -1 || (S.viewer >= 0 && G.visible(S.viewer, u)), b = document.createElement('button');
         b.className = 'pc' + (u.alive ? '' : ' dead') + (u === S.sel ? ' on' : '') + (u.hp < u.maxHp * 0.35 ? ' low' : '') + (known && u.alive && u.tu < u.maxTu * 0.5 && u.side === S.viewer ? ' spent' : '');
-        b.append(icon(u.type, s)); b.title = known || !u.alive ? `${u.p.name}: HP ${u.hp}/${u.maxHp}, ОД ${u.tu}/${u.maxTu}` : u.p.name + ': местоположение неизвестно';
+        b.append(icon(u.type, s)); b.title = known || !u.alive ? t('{0}: HP {1}, AP {2}', t(u.p.name), u.hp + '/' + u.maxHp, u.tu + '/' + u.maxTu) : t('{0}: whereabouts unknown', t(u.p.name));
         if (u.alive && known) { const i = document.createElement('i'); i.style.width = 22 * u.hp / u.maxHp + 'px'; b.append(i); }
         b.disabled = !u.alive || !known;
         b.onclick = () => { view.glide(u.x, u.y); if (!S.busy && human(G.turn) && u.side === G.turn) click({ x: u.x, y: u.y }); };
@@ -278,21 +278,21 @@
     $('bEnd').disabled = !mine; $('bEnd').classList.toggle('ready', !!(mine && G.active && G.active.tu < 14));
     if (!u) {
       $('face').style.display = 'none';
-      $('card').innerHTML = human(G.turn) ? '<h4>Выберите фигуру</h4><p>За ход действует только одна. Щёлкните по ней на поле или в списке сверху.</p>' : `<h4>${SIDE[G.turn].name} думают</h4><p>Карту можно двигать и сейчас.</p>`;
+      $('card').innerHTML = human(G.turn) ? `<h4>${t('Choose a piece')}</h4><p>${t('Only one acts per turn. Click it on the field or in the list above.')}</p>` : `<h4>${t(G.turn ? 'Black is thinking' : 'White is thinking')}</h4><p>${t('You can move the map meanwhile.')}</p>`;
       return;
     }
     $('face').style.display = ''; f.fillStyle = SIDE[u.side].disc; f.beginPath(); f.arc(64, 64, 61, 0, 7); f.fill(); f.lineWidth = 5; f.strokeStyle = SIDE[u.side].ring; f.stroke(); piece(f, u.type, u.side, 64, 60, 92);
-    $('card').innerHTML = `<h4>${u.p.name} <span>${u.p.role}${u.armor ? ', броня ' + u.armor : ''}${u.kills ? ', сбито ' + u.kills : ''}</span></h4><div class="bar"><u style="width:${100 * u.hp / u.maxHp}%"></u><span>HP ${u.hp}/${u.maxHp}</span></div><div class="bar tu"><u style="width:${100 * u.tu / u.maxTu}%"></u><u class="cost" style="width:0"></u><span>ОД ${u.tu}/${u.maxTu}</span></div><p>${u.p.info}</p>`;
+    $('card').innerHTML = `<h4>${t(u.p.name)} <span>${t(u.p.role)}${u.armor ? t(', armour ') + u.armor : ''}${u.kills ? t(', kills ') + u.kills : ''}</span></h4><div class="bar"><u style="width:${100 * u.hp / u.maxHp}%"></u><span>HP ${u.hp}/${u.maxHp}</span></div><div class="bar tu"><u style="width:${100 * u.tu / u.maxTu}%"></u><u class="cost" style="width:0"></u><span>${t('AP')} ${u.tu}/${u.maxTu}</span></div><p>${t(u.p.info)}</p>`;
     const btn = (name, sub, on, off, fn, title) => { const b = document.createElement('button'); b.innerHTML = `${name}<small>${sub}</small>`; b.className = on ? 'on' : ''; b.disabled = off || !mine; b.title = title || ''; b.onclick = () => { fn(); b.blur(); }; acts.append(b); };
     u.p.modes.forEach((k, i) => {
       const m = MODES[k], n = u.ammo[k];
-      btn(`${i + 1}. ${m.name}`, `${m.tu} ОД${m.ammo ? ', осталось ' + n : ''}`, S.mode === k, m.ammo && !n, () => setMode(k), m.kind === 'heal' ? `Лечит ${m.heal} HP себе или соседу` : `Урон ${m.dmg[0]}–${m.dmg[1]}${m.shots > 1 ? ' × ' + m.shots : ''}, точность ${m.acc}, дальность ${Math.floor(m.max)}${m.radius ? ', радиус ' + m.radius : ''}${m.pierce ? ', игнорирует броню' : ''}`);
+      btn(`${i + 1}. ${t(m.name)}`, `${m.tu} ${t('AP')}${m.ammo ? t(', left: ') + n : ''}`, S.mode === k, m.ammo && !n, () => setMode(k), m.kind === 'heal' ? t('Heals {0} HP, self or adjacent ally', m.heal) : `${t('Damage')} ${m.dmg[0]}–${m.dmg[1]}${m.shots > 1 ? ' × ' + m.shots : ''}, ${t('accuracy')} ${m.acc}, ${t('range')} ${Math.floor(m.max)}${m.radius ? t(', radius ') + m.radius : ''}${m.pierce ? t(', ignores armour') : ''}`);
     });
-    btn('Дозор', G.owCost(u) + ' ОД, O', u.ow, u.ow || u.tu < G.owCost(u), () => doOw(), 'Выстрелит по первому врагу, который двинется на виду');
-    if (u.type === 'K') { const r = G.castleRooks(u.side); btn('Рокировка', G.castled[u.side] ? 'уже была' : S.check.length ? 'нельзя под шахом' : RULES.castleTU + ' ОД', S.mode === 'castle', !r.length, () => setMode('castle'), 'Поменяться местами со своей ладьёй'); }
+    btn(t('Overwatch'), G.owCost(u) + ' ' + t('AP') + ', O', u.ow, u.ow || u.tu < G.owCost(u), () => doOw(), t('Fires at the first enemy that moves in sight'));
+    if (u.type === 'K') { const r = G.castleRooks(u.side); btn(t('Castling'), G.castled[u.side] ? t('already used') : S.check.length ? t('not while in check') : RULES.castleTU + ' ' + t('AP'), S.mode === 'castle', !r.length, () => setMode('castle'), t('Swap places with your rook')); }
   }
   function setMode(k) { if (!S.sel || S.busy) return; S.mode = S.mode === k && k !== S.sel.p.modes[0] ? S.sel.p.modes[0] : k; S.path = null; S.blast = null; recalc(); refreshPanel(); }
-  function doOw() { const u = S.sel; if (!u || S.busy) return; if (u.tu < G.owCost(u)) return toast('Не хватает ОД'); act(() => G.overwatch(u)); }
+  function doOw() { const u = S.sel; if (!u || S.busy) return; if (u.tu < G.owCost(u)) return toast(t('Not enough AP')); act(() => G.overwatch(u)); }
   function next(d) {
     if (S.busy || !human(G.turn)) return;
     if (G.active) { select(G.active); return view.glide(G.active.x, G.active.y); }
@@ -353,7 +353,7 @@
 
   $('bEnd').onclick = () => { $('bEnd').blur(); endTurn(); };
   $('bSpeed').onclick = e => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; e.target.textContent = '×' + speed; e.target.blur(); };
-  $('bSound').onclick = e => { sound = !sound; $('bSound').textContent = 'Звук: ' + (sound ? 'вкл' : 'выкл'); $('bSound').blur(); };
+  $('bSound').onclick = e => { sound = !sound; soundLabel(); $('bSound').blur(); };
   $('bHelp').onclick = $('mHelp').onclick = () => { $('help').hidden = false; }; $('hClose').onclick = () => { $('help').hidden = true; };
   $('bMenu').onclick = $('ovNew').onclick = () => { $('over').hidden = true; $('menu').hidden = false; };
   $('mBack').onclick = () => { $('menu').hidden = true; }; $('ovLook').onclick = () => { $('over').hidden = true; };
@@ -362,6 +362,17 @@
     e.preventDefault(); const d = new FormData(e.target), s = parseInt(d.get('seed'), 10);
     start({ mode: d.get('mode'), level: d.get('level'), size: d.get('size'), biome: d.get('biome'), fog: !!d.get('fog'), mirror: !!d.get('mirror'), seed: s > 0 ? s : 1 + Math.floor(Math.random() * 999999) });
   };
+
+  // ---- Язык ------------------------------------------------------------------
+  function soundLabel() { $('bSound').textContent = t(sound ? 'Sound: on' : 'Sound: off'); }
+  function relabel() {
+    soundLabel();
+    $('setup').elements.lang.value = CDI18n.lang;
+    if (!G) return;
+    header(); rosters(); refreshPanel(); if (S.sel) recalc();
+  }
+  for (const r of $('setup').elements.lang) r.onchange = () => { CDI18n.set(r.value); relabel(); };
+  CDI18n.apply(); relabel();
 
   // ---- Главный цикл ----------------------------------------------------------
   let last = performance.now();
