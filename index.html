@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шахматная дуэль</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv" aria-label="Поле боя"></canvas>
+
+<div id="hud" hidden>
+  <div id="top">
+    <div class="roster" id="ros0"></div>
+    <div id="turnbox"><b id="turnName"></b><span id="turnSub"></span></div>
+    <div class="roster enemy" id="ros1"></div>
+  </div>
+  <div id="side">
+    <canvas id="mini" aria-label="Миникарта"></canvas>
+    <div id="tools">
+      <button id="bSpeed" title="Скорость анимации">×1</button>
+      <button id="bSound" title="Звук (M)">Звук: вкл</button>
+      <button id="bHelp" title="Правила (H)">Правила</button>
+      <button id="bMenu" title="Новая партия">Меню</button>
+    </div>
+    <div id="log" aria-live="polite"></div>
+  </div>
+  <div id="panel">
+    <canvas id="face" width="128" height="128"></canvas>
+    <div id="card"></div>
+    <div id="acts"></div>
+    <button id="bEnd">Завершить ход<small>Enter</small></button>
+  </div>
+</div>
+<div id="tip" hidden></div>
+<div id="banner"></div>
+
+<div id="menu" class="modal"><div class="sheet">
+  <h1>Шахматная дуэль</h1>
+  <p class="lead">Шестнадцать фигур, одна карта, стволы вместо правил вежливости. За ход действует одна фигура. Партия длится до гибели короля.</p>
+  <form id="setup">
+    <fieldset><legend>Противник</legend>
+      <label><input type="radio" name="mode" value="ai" checked><span>Компьютер</span></label>
+      <label><input type="radio" name="mode" value="hot"><span>Вдвоём</span></label>
+      <label><input type="radio" name="mode" value="watch"><span>Смотреть ИИ</span></label></fieldset>
+    <fieldset><legend>Сложность</legend>
+      <label><input type="radio" name="level" value="easy"><span>Лёгкая</span></label>
+      <label><input type="radio" name="level" value="normal" checked><span>Средняя</span></label>
+      <label><input type="radio" name="level" value="hard"><span>Высокая</span></label></fieldset>
+    <fieldset><legend>Карта</legend>
+      <label><input type="radio" name="size" value="36x34"><span>36×34</span></label>
+      <label><input type="radio" name="size" value="44x42" checked><span>44×42</span></label>
+      <label><input type="radio" name="size" value="56x52"><span>56×52</span></label></fieldset>
+    <fieldset><legend>Местность</legend>
+      <label><input type="radio" name="biome" value="any" checked><span>Любая</span></label>
+      <label><input type="radio" name="biome" value="meadow"><span>Луга</span></label>
+      <label><input type="radio" name="biome" value="desert"><span>Пустыня</span></label>
+      <label><input type="radio" name="biome" value="winter"><span>Зима</span></label></fieldset>
+    <fieldset class="wide"><legend>Условия</legend>
+      <label><input type="checkbox" name="fog" checked><span>Туман войны</span></label>
+      <label><input type="checkbox" name="mirror"><span>Зеркальная карта</span></label>
+      <label class="seed">Номер карты <input type="text" name="seed" inputmode="numeric" placeholder="случайный" maxlength="9"></label></fieldset>
+    <div class="row"><button class="go" type="submit">Начать партию</button><button type="button" id="mHelp">Правила</button><button type="button" id="mBack" hidden>Вернуться в игру</button></div>
+  </form>
+</div></div>
+
+<div id="help" class="modal" hidden><div class="sheet">
+  <h2>Правила</h2>
+  <div class="cols"><div>
+    <h3>Ход</h3>
+    <p>Выберите <b>одну</b> фигуру и тратьте её очки действий (ОД) на шаги, выстрелы и приёмы в любом порядке. Как только она что-то сделала, другие в этот ход не ходят. ОД восстанавливаются наполовину за ход, поэтому гонять одного ферзя невыгодно.</p>
+    <h3>Огонь</h3>
+    <p>Шанс попадания виден над врагом, при наведении появляется расчёт. Ящики и мешки дают −22, стены и скалы −42, но только с той стороны, где стоят. Зайдите с фланга: и точнее, и критический удар 25% вместо 5%. Укрытия разрушаются, бочки взрываются.</p>
+    <h3>Дозор</h3>
+    <p>Фигура в дозоре стреляет один раз по первому, кто двинется у неё на виду. Дозор держится, пока не сработает или пока фигура не начнёт действовать. Это и есть «защищённая клетка».</p>
+  </div><div>
+    <h3>От шахмат</h3>
+    <p><b>Линия силы:</b> ладья точнее на 20 по вертикали и горизонтали, слон по диагонали, ферзь по всем прямым.</p>
+    <p><b>Конь</b> скачет буквой «Г» через любые преграды, по нему труднее попасть из дозора.</p>
+    <p><b>Превращение:</b> пешка на последнем ряду становится ферзём.</p>
+    <p><b>Рокировка:</b> раз за партию король меняется местами со своей ладьёй на любом расстоянии, если он не под шахом.</p>
+    <p><b>Шах:</b> враг, которого вы видите, держит короля на прицеле. За один ход король теряет не больше 40 HP, так что время ответить есть.</p>
+    <h3>Управление</h3>
+    <p>Щелчок: выбрать, идти, стрелять. Перетаскивание или <kbd>WASD</kbd>: карта. Колесо: масштаб. <kbd>1</kbd>–<kbd>4</kbd> оружие, <kbd>O</kbd> дозор, <kbd>Tab</kbd> следующая фигура, <kbd>C</kbd> к фигуре, <kbd>Enter</kbd> конец хода. На сенсорном экране первое касание показывает, второе выполняет.</p>
+  </div></div>
+  <div class="row"><button class="go" id="hClose">Понятно</button></div>
+</div></div>
+
+<div id="curtain" class="modal opaque" hidden><div class="sheet small"><h2 id="cuT"></h2><p>Передайте устройство сопернику. Поле скрыто.</p><div class="row"><button class="go" id="cuGo">Начать ход</button></div></div></div>
+<div id="over" class="modal" hidden><div class="sheet small"><h2 id="ovT"></h2><p id="ovP"></p><table id="ovS"></table>
+  <div class="row"><button class="go" id="ovNew">Новая партия</button><button id="ovLook">Осмотреть поле</button></div></div></div>
+
+<script src="js/data.js"></script>
+<script src="js/map.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/art.js"></script>
+<script src="js/view.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
