@@ -40,17 +40,24 @@
     // ---- камера
     clamp() {
       if (!this.G) return;
-      const { cam } = this, vw = this.W / cam.z, vh = this.H / cam.z, mw = this.G.w * T, mh = this.G.h * T, m = 130 / cam.z;
-      const f = (v, view, size) => (view > size + 2 * m ? (size - view) / 2 : Math.max(-m, Math.min(size - view + m, v)));
-      cam.x = f(cam.x, vw, mw); cam.y = f(cam.y, vh, mh);
+      const { cam } = this, vw = this.W / cam.z, vh = this.H / cam.z, mw = this.G.w * T, mh = this.G.h * T, p = this.inset(), z = cam.z;
+      // запас по краям — чтобы крайние клетки можно было вывести из-под панелей
+      const f = (v, view, size, a, b) => (view > size + (a + b) / z ? (size - view + (b - a) / z) / 2 : Math.max(-a / z, Math.min(size - view + b / z, v)));
+      cam.x = f(cam.x, vw, mw, p.l + 30, p.r + 30); cam.y = f(cam.y, vh, mh, p.t + 30, p.b + 30);
     }
+    // Поля экрана, занятые панелями
+    inset() { return this.W < 700 ? { l: 30, t: 110, r: 30, b: 200 } : { l: 90, t: 110, r: 250, b: 170 }; }
+    inZone(x, y) { const [sx, sy] = this.screen(x, y), p = this.inset(); return sx >= p.l && sy >= p.t && sx <= this.W - p.r && sy <= this.H - p.b; }
+    // Поместятся ли обе точки в свободную зону при текущем масштабе
+    fits(ax, ay, bx, by) { const p = this.inset(), k = T * this.cam.z; return Math.abs(ax - bx) * k <= this.W - p.l - p.r - 20 && Math.abs(ay - by) * k <= this.H - p.t - p.b - 20; }
+    // Положение камеры, при котором точка стоит посреди свободной зоны
+    focus(x, y) { const p = this.inset(), z = this.cam.z; return { x: (x + 0.5) * T - (p.l + this.W - p.r) / 2 / z, y: (y + 0.5) * T - (p.t + this.H - p.b) / 2 / z }; }
     center(x, y) { this.goal = null; this.cam.x = (x + 0.5) * T - this.W / 2 / this.cam.z; this.cam.y = (y + 0.5) * T - this.H / 2 / this.cam.z; this.clamp(); }
     glide(x, y) { this.goal = { x: (x + 0.5) * T, y: (y + 0.5) * T }; }
     // Подвести камеру, если точка вне удобной зоны
     keep(x, y) {
-      const sx = ((x + 0.5) * T - this.cam.x) * this.cam.z, sy = ((y + 0.5) * T - this.cam.y) * this.cam.z;
-      if (sx < 110 || sy < 110 || sx > this.W - 250 || sy > this.H - 180) { this.glide(x, y); return true; }
-      return false;
+      if (this.inZone(x, y)) return false;
+      this.glide(x, y); return true;
     }
     pan(dx, dy) { this.goal = null; this.cam.x += dx / this.cam.z; this.cam.y += dy / this.cam.z; this.clamp(); }
     zoom(k, sx, sy) {
@@ -183,6 +190,12 @@
         }
         c.stroke();
       }
+      // щиты укрытий: у конечной клетки пути или у самой фигуры
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const o = G.objAt(from.x + dx, from.y + dy), cv = o ? OBJ[o].cover : 0; if (!cv) continue;
+        const X = (from.x + 0.5 + dx * 0.42) * T, Y = (from.y + 0.5 + dy * 0.42) * T;
+        c.fillStyle = cv === 2 ? '#7fd0ff' : '#ffd772'; c.strokeStyle = '#14201c'; c.lineWidth = 2; c.beginPath(); c.moveTo(X - 7, Y - 7); c.lineTo(X + 7, Y - 7); c.lineTo(X + 7, Y + 1); c.quadraticCurveTo(X + 5, Y + 7, X, Y + 9); c.quadraticCurveTo(X - 5, Y + 7, X - 7, Y + 1); c.closePath(); c.fill(); c.stroke();
+      }
       if (S.path && S.path.length) {
         let px = S.sel.x, py = S.sel.y;
         c.lineCap = 'round'; c.lineJoin = 'round';
@@ -190,12 +203,6 @@
           c.strokeStyle = col; c.lineWidth = w; c.beginPath(); px = S.sel.x; py = S.sel.y; c.moveTo((px + 0.5) * T, (py + 0.5) * T);
           for (const j of S.path) { const x = j % G.w, y = (j / G.w) | 0, X = (x + 0.5) * T, Y = (y + 0.5) * T; if (Math.max(Math.abs(x - px), Math.abs(y - py)) > 1) c.quadraticCurveTo((px + x + 1) / 2 * T, (py + y + 1) / 2 * T - 34, X, Y); else c.lineTo(X, Y); px = x; py = y; }
           c.stroke();
-        }
-        // щиты укрытий у конечной клетки
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const o = G.objAt(from.x + dx, from.y + dy), cv = o ? OBJ[o].cover : 0; if (!cv) continue;
-          const X = (from.x + 0.5 + dx * 0.42) * T, Y = (from.y + 0.5 + dy * 0.42) * T;
-          c.fillStyle = cv === 2 ? '#7fd0ff' : '#ffd772'; c.strokeStyle = '#14201c'; c.lineWidth = 2; c.beginPath(); c.moveTo(X - 7, Y - 7); c.lineTo(X + 7, Y - 7); c.lineTo(X + 7, Y + 1); c.quadraticCurveTo(X + 5, Y + 7, X, Y + 9); c.quadraticCurveTo(X - 5, Y + 7, X - 7, Y + 1); c.closePath(); c.fill(); c.stroke();
         }
         const cost = S.reach.cost[S.path[S.path.length - 1]];
         this.chip((from.x + 0.5) * T, from.y * T - 8, t('−{0} AP, {1} left', cost, S.sel.tu - cost), '#14201c', '#fff3cf');

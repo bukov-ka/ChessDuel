@@ -45,28 +45,46 @@
   // ---- Анимации событий движка -----------------------------------------------
   const see = u => view.canSee(u);
   const seeTile = (x, y) => S.viewer === -1 || (S.viewer >= 0 && G.seen[S.viewer][G.i(x, y)]);
+  // Камера следит за выстрелом: оба конца в кадр, а если не помещаются — едет за снарядом
+  let linger = 0; // до этого времени камера не уходит от места попадания
+  const settle = async () => { const d = linger - performance.now(); if (d > 0) await wait(d * speed); };
+  const ease = k => k * k * (3 - 2 * k);
+  function camPath(x, y) { view.goal = null; const a = { x: view.cam.x, y: view.cam.y }, b = view.focus(x, y); return k => { view.goal = null; view.cam.x = a.x + (b.x - a.x) * ease(k); view.cam.y = a.y + (b.y - a.y) * ease(k); view.clamp(); }; }
+  async function camTo(x, y) { await settle(); await anim(300, camPath(x, y)); }
+  // Возвращает true, если во время полёта камеру надо вести к цели
+  async function aim(u, tx, ty, both) {
+    const from = see(u), to = seeTile(tx, ty), A = view.inZone(u.x, u.y), B = view.inZone(tx, ty);
+    if (!from || !to) { if (from && !A) await camTo(u.x, u.y); else if (to && !B) await camTo(tx, ty); return false; }
+    if (B && (A || (own(u) && !both))) return false;
+    if (view.fits(u.x, u.y, tx, ty)) { await camTo((u.x + tx) / 2, (u.y + ty) / 2); return false; }
+    if (!A) await camTo(u.x, u.y);
+    return true;
+  }
+  const flight = d => Math.max(550, Math.min(1100, d * 45));
   function makeFx(id) {
     const FX = {
       async step({ u, px, py, jump }) {
         if (!see(u)) { u.rx = u.x; u.ry = u.y; return; }
-        if (!own(u) && view.keep(u.x, u.y)) await wait(140); else if (own(u)) view.keep(u.x, u.y);
+        if (!own(u) && !view.inZone(u.x, u.y)) { await settle(); view.keep(u.x, u.y); await wait(140); } else if (own(u)) view.keep(u.x, u.y);
         play(jump ? 'jump' : 'step');
         await anim(jump ? 250 : 95, k => { u.rx = px + (u.x - px) * k; u.ry = py + (u.y - py) * k; u.air = jump && k < 1 ? Math.sin(k * Math.PI) : 0; });
         refreshPanel();
       },
       async spotted({ u, fresh }) { if (own(u)) { for (const e of fresh) view.float(e.x, e.y, t('Spotted!'), '#ffd772'); log(t('Spotted: ') + fresh.map(e => t(e.p.name) + ' ' + cell(e.x, e.y)).join(', ')); await wait(250); } },
       async promo({ u }) { if (!see(u)) return; play('good'); view.burst(u.x, u.y, 40, ['#ffd772', '#fff', '#d9ac4a'], 190); banner(t('A pawn becomes a queen!'), own(u) ? 'good' : 'bad'); log(t('Promotion to queen at {0}', cell(u.x, u.y)), own(u) ? 'good' : 'bad'); rosters(); await wait(700); },
-      async react({ u, target }) { if (!see(u) && !see(target)) return; view.keep(target.x, target.y); if (see(u)) view.float(u.x, u.y, t('Overwatch!'), '#ffd772', true); log(t('{0} fires from overwatch', t(u.p.name)), own(u) ? 'good' : 'bad'); await wait(380); },
-      async shot({ u, m, tx, ty, hit, last }) {
+      async react({ u, target }) { if (!see(u) && !see(target)) return; await aim(u, target.x, target.y, true); if (see(u)) view.float(u.x, u.y, t('Overwatch!'), '#ffd772', true); log(t('{0} fires from overwatch', t(u.p.name)), own(u) ? 'good' : 'bad'); await wait(380); },
+      async shot({ u, m, tx, ty, hit, first, last }) {
         if (!see(u) && !seeTile(tx, ty)) return;
-        if (see(u) && !own(u)) { if (view.keep(u.x, u.y)) await wait(260); }
+        const chase = first && await aim(u, tx, ty);
         play(m.snd);
         const a = Math.atan2(ty - u.y, tx - u.x), off = hit ? 0.12 : 0.75, ex = tx + (Math.random() - 0.5) * off * 2 + (hit ? 0 : Math.cos(a) * 1.6), ey = ty + (Math.random() - 0.5) * off * 2 + (hit ? 0 : Math.sin(a) * 1.6);
         if (m.kind === 'melee') { const X = u.x, Y = u.y; await anim(170, k => { const q = Math.sin(k * Math.PI) * 0.55; u.rx = X + Math.cos(a) * q; u.ry = Y + Math.sin(a) * q; }); u.rx = u.x; u.ry = u.y; return; }
         const n = m.snd === 'shotgun' ? 6 : 1, d = Math.hypot(tx - u.x, ty - u.y), list = [];
-        for (let k = 0; k < n; k++) list.push({ x0: (u.x + 0.5 + Math.cos(a) * 0.6) * T, y0: (u.y + 0.5 + Math.sin(a) * 0.6) * T, x1: (ex + 0.5 + (n > 1 ? (Math.random() - 0.5) * 1.1 : 0)) * T, y1: (ey + 0.5 + (n > 1 ? (Math.random() - 0.5) * 1.1 : 0)) * T, k: 0, len: 0.35, w: m.snd === 'plasma' ? 7 : m.snd === 'sniper' ? 5 : 3.5, color: m.snd === 'plasma' ? '#6ff0c0' : '#ffca57' });
+        for (let k = 0; k < n; k++) list.push({ x0: (u.x + 0.5 + Math.cos(a) * 0.6) * T, y0: (u.y + 0.5 + Math.sin(a) * 0.6) * T, x1: (ex + 0.5 + (n > 1 ? (Math.random() - 0.5) * 1.1 : 0)) * T, y1: (ey + 0.5 + (n > 1 ? (Math.random() - 0.5) * 1.1 : 0)) * T, k: 0, len: chase ? 0.12 : 0.35, w: m.snd === 'plasma' ? 7 : m.snd === 'sniper' ? 5 : 3.5, color: m.snd === 'plasma' ? '#6ff0c0' : '#ffca57' });
         view.shots.push(...list); view.burst(u.x + Math.cos(a) * 0.6, u.y + Math.sin(a) * 0.6, 4, ['#ffe9a0', '#ffb347'], 60);
-        await anim(Math.min(230, 60 + d * 11), k => list.forEach(s => (s.k = k)));
+        const cam = chase && camPath(tx, ty);
+        await anim(chase ? flight(d) : Math.min(230, 60 + d * 11), k => { list.forEach(s => (s.k = k)); if (cam) cam(k); });
+        if (!own(u)) linger = performance.now() + 700 / speed;
         view.shots = view.shots.filter(s => !list.includes(s));
         if (last) await wait(110);
       },
@@ -82,9 +100,11 @@
       async castle({ k, rook }) { for (const u of [k, rook]) if (see(u)) view.burst(u.x, u.y, 26, ['#ffd772', '#fff'], 130); k.rx = k.x; k.ry = k.y; rook.rx = rook.x; rook.ry = rook.y; if (see(k)) { view.keep(k.x, k.y); play('good'); banner(t('Castling'), own(k) ? 'good' : 'bad'); log(t('{0}: castling', t(SIDE[k.side].name))); await wait(650); } },
       async lob({ u, m, tx, ty }) {
         if (!see(u) && !seeTile(tx, ty)) return;
-        if (!own(u)) { view.keep(tx, ty); await wait(200); }
+        const chase = await aim(u, tx, ty);
         const s = { x0: (u.x + 0.5) * T, y0: (u.y + 0.5) * T, x1: (tx + 0.5) * T, y1: (ty + 0.5) * T, k: 0, arc: m.arc ? 85 : 0 }; view.shots.push(s); play('jump');
-        await anim(m.arc ? 420 : 300, k => (s.k = k)); view.shots = view.shots.filter(q => q !== s);
+        const cam = chase && camPath(tx, ty);
+        await anim(chase ? flight(Math.hypot(tx - u.x, ty - u.y)) : m.arc ? 420 : 300, k => { s.k = k; if (cam) cam(k); }); view.shots = view.shots.filter(q => q !== s);
+        if (!own(u)) linger = performance.now() + 900 / speed;
       },
       async boom({ x, y, r }) { if (!seeTile(x, y)) return; play('boom'); view.shake = 14; view.burst(x, y, 60 * r, ['#ffdf80', '#ff8a3c', '#c2452b', '#4b4640'], 230 * r); await wait(260); },
       async destroy({ x, y }) { view.dirty(x, y); if (seeTile(x, y)) view.burst(x, y, 10, ['#8f887a', '#544f47'], 90); },
@@ -200,7 +220,7 @@
     }
     if (o) {
       const q = CDData.OBJ[o], p = o === 'barrel' && m && m.kind === 'gun' ? G.chance(u, m, u.x, u.y, null, at.x, at.y) : 0;
-      showTip(`<b>${t(q.name)}</b><br><em>${t(q.cover === 2 ? 'Full cover, −42' : q.cover ? 'Half cover, −22' : 'Conceals whoever stands in it, −12')}${q.explosive ? t('. Explodes') : ''}</em>${p ? `<div class="big">${p}%</div>${t('Click to shoot the barrel')}` : ''}`, sx, sy);
+      showTip(`<b>${t(q.name)}</b><br><em>${t(q.cover === 2 ? 'Full cover: −42 to hit a piece right behind it' : q.cover ? 'Half cover: −22 to hit a piece right behind it' : 'Conceals whoever stands in it, −12')}${q.explosive ? t('. Explodes') : ''}</em>${p ? `<div class="big">${p}%</div>${t('Click to shoot the barrel')}` : ''}`, sx, sy);
     } else hideTip();
     paintCost();
   }
@@ -283,15 +303,15 @@
     }
     $('face').style.display = ''; f.fillStyle = SIDE[u.side].disc; f.beginPath(); f.arc(64, 64, 61, 0, 7); f.fill(); f.lineWidth = 5; f.strokeStyle = SIDE[u.side].ring; f.stroke(); piece(f, u.type, u.side, 64, 60, 92);
     $('card').innerHTML = `<h4>${t(u.p.name)} <span>${t(u.p.role)}${u.armor ? t(', armour ') + u.armor : ''}${u.kills ? t(', kills ') + u.kills : ''}</span></h4><div class="bar"><u style="width:${100 * u.hp / u.maxHp}%"></u><span>HP ${u.hp}/${u.maxHp}</span></div><div class="bar tu"><u style="width:${100 * u.tu / u.maxTu}%"></u><u class="cost" style="width:0"></u><span>${t('AP')} ${u.tu}/${u.maxTu}</span></div><p>${t(u.p.info)}</p>`;
-    const btn = (name, sub, on, off, fn, title) => { const b = document.createElement('button'); b.innerHTML = `${name}<small>${sub}</small>`; b.className = on ? 'on' : ''; b.disabled = off || !mine; b.title = title || ''; b.onclick = () => { fn(); b.blur(); }; acts.append(b); };
+    const btn = (name, sub, on, off, fn, title, short) => { const b = document.createElement('button'); b.innerHTML = `${name}<small>${sub}</small>`; b.className = (on ? 'on' : '') + (short ? ' short' : ''); b.disabled = off || !mine; b.title = title || ''; b.onclick = () => { fn(); b.blur(); }; acts.append(b); };
     u.p.modes.forEach((k, i) => {
       const m = MODES[k], n = u.ammo[k];
-      btn(`${i + 1}. ${t(m.name)}`, `${m.tu} ${t('AP')}${m.ammo ? t(', left: ') + n : ''}`, S.mode === k, m.ammo && !n, () => setMode(k), m.kind === 'heal' ? t('Heals {0} HP, self or adjacent ally', m.heal) : `${t('Damage')} ${m.dmg[0]}–${m.dmg[1]}${m.shots > 1 ? ' × ' + m.shots : ''}, ${t('accuracy')} ${m.acc}, ${t('range')} ${Math.floor(m.max)}${m.radius ? t(', radius ') + m.radius : ''}${m.pierce ? t(', ignores armour') : ''}`);
+      btn(`${i + 1}. ${t(m.name)}`, `${m.tu} ${t('AP')}${m.ammo ? t(', left: ') + n : ''}`, S.mode === k, m.ammo && !n, () => setMode(k), (m.kind === 'heal' ? t('Heals {0} HP, self or adjacent ally', m.heal) : `${t('Damage')} ${m.dmg[0]}–${m.dmg[1]}${m.shots > 1 ? ' × ' + m.shots : ''}, ${t('accuracy')} ${m.acc}, ${t('range')} ${Math.floor(m.max)}${m.radius ? t(', radius ') + m.radius : ''}${m.pierce ? t(', ignores armour') : ''}`) + (u.tu < m.tu ? '. ' + t('Not enough AP, you can only aim') : ''), u.tu < m.tu);
     });
-    btn(t('Overwatch'), G.owCost(u) + ' ' + t('AP') + ', O', u.ow, u.ow || u.tu < G.owCost(u), () => doOw(), t('Fires at the first enemy that moves in sight'));
+    btn(t('Overwatch'), G.owCost(u) + ' ' + t('AP') + ', O', u.ow, u.ow || u.tu < G.owCost(u), () => doOw(), t('Fires once at the first enemy that moves in sight. Paid for now, stays on until it fires or the piece acts'), !u.ow && u.tu < G.owCost(u));
     if (u.type === 'K') { const r = G.castleRooks(u.side); btn(t('Castling'), G.castled[u.side] ? t('already used') : S.check.length ? t('not while in check') : RULES.castleTU + ' ' + t('AP'), S.mode === 'castle', !r.length, () => setMode('castle'), t('Swap places with your rook')); }
   }
-  function setMode(k) { if (!S.sel || S.busy) return; S.mode = S.mode === k && k !== S.sel.p.modes[0] ? S.sel.p.modes[0] : k; S.path = null; S.blast = null; recalc(); refreshPanel(); }
+  function setMode(k) { if (!S.sel || S.busy) return; S.mode = S.mode === k && k !== S.sel.p.modes[0] ? S.sel.p.modes[0] : k; S.path = null; S.blast = null; recalc(); refreshPanel(); if (MODES[S.mode] && MODES[S.mode].kind === 'heal') toast(t(S.odds.length ? 'Click the wounded piece' : 'Nobody wounded within reach')); }
   function doOw() { const u = S.sel; if (!u || S.busy) return; if (u.tu < G.owCost(u)) return toast(t('Not enough AP')); act(() => G.overwatch(u)); }
   function next(d) {
     if (S.busy || !human(G.turn)) return;
@@ -333,6 +353,19 @@
   const jump = e => { const r = $('mini').getBoundingClientRect(); view.center((e.clientX - r.left) / r.width * G.w - 0.5, (e.clientY - r.top) / r.height * G.h - 0.5); };
   $('mini').addEventListener('pointerdown', e => { try { $('mini').setPointerCapture(e.pointerId); } catch (_) { /* то же */ } jump(e); });
   $('mini').addEventListener('pointermove', e => { if (e.buttons) jump(e); });
+
+  // Скролл у края окна: над полем полоса шире, над панелями — самая кромка, над кнопками не работает
+  let mouse = null, edgeT = 0;
+  addEventListener('pointermove', e => { mouse = e.pointerType === 'mouse' ? { x: e.clientX, y: e.clientY, on: e.target } : null; });
+  document.documentElement.addEventListener('pointerleave', () => { mouse = null; });
+  addEventListener('blur', () => { mouse = null; });
+  function edge(dt) {
+    if (!mouse || !G || drag || modal() || (mouse.on.closest && mouse.on.closest('button, #mini'))) { edgeT = 0; return [0, 0]; }
+    const w = mouse.on === cv ? 32 : 8, f = (v, size) => (v < w ? -(1 - v / w) : v > size - 1 - w ? 1 - (size - 1 - v) / w : 0), g = v => v && Math.sign(v) * (0.35 + 0.65 * Math.min(1, Math.abs(v) * 1.3));
+    const x = g(f(mouse.x, innerWidth)), y = g(f(mouse.y, innerHeight));
+    edgeT = x || y ? edgeT + dt : 0;
+    return edgeT > 0.12 ? [x, y] : [0, 0]; // короткая задержка от случайных касаний края
+  }
 
   const keys = new Set(), modal = () => ['menu', 'help', 'curtain', 'over'].some(m => !$(m).hidden);
   addEventListener('keydown', e => {
@@ -380,7 +413,11 @@
     const dt = Math.min(0.05, Math.max(0, now - last) / 1000); last = now;
     const v = 900 * dt, k = (a, b) => (keys.has(a) || keys.has(b) ? v : 0);
     const dx = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), dy = k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp');
-    if (dx || dy) view.pan(dx, dy);
+    const [ex, ey] = edge(dt), mx = dx + ex * v, my = dy + ey * v;
+    if (mx || my) {
+      view.pan(mx, my);
+      if (mouse && mouse.on === cv && !drag && !modal()) { const a = view.tile(mouse.x, mouse.y), h = S.hover; if (!a !== !h || (a && (a.x !== h.x || a.y !== h.y))) hoverAt(a, mouse.x, mouse.y); }
+    }
     view.frame(dt); requestAnimationFrame(loop);
   }
   // Фон меню — случайная карта

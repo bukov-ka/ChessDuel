@@ -284,7 +284,7 @@
         u.reveal = this.turnNo + 1; this.updateVis();
         for (let k = 0; k < m.shots; k++) {
           const hit = this.rand() * 100 < p;
-          await this.fx('shot', { u, m, tx, ty, hit, last: k === m.shots - 1 });
+          await this.fx('shot', { u, m, tx, ty, hit, first: !k, last: k === m.shots - 1 });
           if (hit) { await this.hurtObj(tx, ty, 99, u); break; }
         }
         return true;
@@ -298,7 +298,7 @@
       for (let k = 0; k < m.shots && t.alive && this.winner === null; k++) {
         const p = this.chance(u, m, u.x, u.y, t, t.x, t.y, null, o), hit = this.rand() * 100 < p;
         st.shots++;
-        await this.fx('shot', { u, m, t, tx: t.x, ty: t.y, hit, last: k === m.shots - 1 });
+        await this.fx('shot', { u, m, t, tx: t.x, ty: t.y, hit, first: !k, last: k === m.shots - 1 });
         if (hit) {
           st.hits++;
           const crit = this.rand() * 100 < this.critChance(m, t.x, t.y, u.x, u.y);

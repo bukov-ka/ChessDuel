@@ -50,6 +50,7 @@ button:disabled { opacity: .42; cursor: default; }
 #acts { display: flex; flex-wrap: wrap; gap: 5px; align-content: center; max-width: 500px; }
 #acts button { min-width: 92px; min-height: 46px; text-align: left; line-height: 1.2; padding: 5px 8px; }
 #acts button small { display: block; color: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
+#acts button.short small { color: #ff8f73; }
 #acts button.on { border-color: var(--brass); box-shadow: inset 0 0 0 1px var(--brass); background: #3a4334; }
 #bEnd { background: var(--brass); color: #1d1a10; border-color: #f0cb77; font: 600 16px/1.15 var(--head); padding: 6px 16px; flex: none; }
 #bEnd:hover:not(:disabled) { background: #eac067; } #bEnd small { display: block; font: 400 11px var(--body); }
