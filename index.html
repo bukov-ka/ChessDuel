@@ -32,6 +32,7 @@
     <button id="bEnd">End turn<small>Enter</small></button>
   </div>
 </div>
+<div id="coach" hidden role="status"><b id="coT"></b><span id="coN"></span><p id="coP"></p><div class="row"><button class="go" id="coOk">Got it</button><button id="coSkip">Skip tutorial</button></div></div>
 <div id="tip" hidden></div>
 <div id="banner"></div>
 
@@ -59,12 +60,14 @@
     <fieldset class="wide"><legend>Conditions</legend>
       <label><input type="checkbox" name="fog" checked><span>Fog of war</span></label>
       <label><input type="checkbox" name="mirror"><span>Mirrored map</span></label>
+      <label><input type="checkbox" name="tips"><span>Tutorial</span></label>
       <label class="seed">Map number <input type="text" name="seed" inputmode="numeric" placeholder="random" maxlength="9"></label></fieldset>
     <fieldset class="wide"><legend>Language / Язык</legend>
       <label><input type="radio" name="lang" value="en"><span lang="en">English</span></label>
       <label><input type="radio" name="lang" value="ru"><span lang="ru">Русский</span></label></fieldset>
     <div class="row"><button class="go" type="submit">Start game</button><button type="button" id="mHelp">Rules</button><button type="button" id="mBack" hidden>Back to game</button></div>
   </form>
+  <p class="by"><a href="https://konstantin.gladyou.click/" target="_blank" rel="noopener">Author's blog</a></p>
 </div></div>
 
 <div id="help" class="modal" hidden><div class="sheet">
@@ -121,6 +124,7 @@
 <script src="js/ai.js"></script>
 <script src="js/art.js"></script>
 <script src="js/view.js"></script>
+<script src="js/coach.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

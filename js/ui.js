@@ -125,6 +125,7 @@
     $('hud').hidden = false; for (const m of ['menu', 'over', 'curtain', 'help']) $(m).hidden = true;
     $('mBack').hidden = false; $('log').textContent = '';
     log(t('Map no. {0}', c.seed));
+    CDCoach.start(G, !!c.tips && c.mode === 'ai');
     beginTurn();
   }
   const human = side => cfg.mode === 'hot' || (cfg.mode === 'ai' && side === 0);
@@ -308,7 +309,7 @@
       const m = MODES[k], n = u.ammo[k];
       btn(`${i + 1}. ${t(m.name)}`, `${m.tu} ${t('AP')}${m.ammo ? t(', left: ') + n : ''}`, S.mode === k, m.ammo && !n, () => setMode(k), (m.kind === 'heal' ? t('Heals {0} HP, self or adjacent ally', m.heal) : `${t('Damage')} ${m.dmg[0]}–${m.dmg[1]}${m.shots > 1 ? ' × ' + m.shots : ''}, ${t('accuracy')} ${m.acc}, ${t('range')} ${Math.floor(m.max)}${m.radius ? t(', radius ') + m.radius : ''}${m.pierce ? t(', ignores armour') : ''}`) + (u.tu < m.tu ? '. ' + t('Not enough AP, you can only aim') : ''), u.tu < m.tu);
     });
-    btn(t('Overwatch'), G.owCost(u) + ' ' + t('AP') + ', O', u.ow, u.ow || u.tu < G.owCost(u), () => doOw(), t('Fires once at the first enemy that moves in sight. Paid for now, stays on until it fires or the piece acts'), !u.ow && u.tu < G.owCost(u));
+    btn(`<span class="ow">${t('Overwatch')}</span>`, G.owCost(u) + ' ' + t('AP') + ', O', u.ow, u.ow || u.tu < G.owCost(u), () => doOw(), t('Fires once at the first enemy that moves in sight. Paid for now, stays on until it fires or the piece acts'), !u.ow && u.tu < G.owCost(u));
     if (u.type === 'K') { const r = G.castleRooks(u.side); btn(t('Castling'), G.castled[u.side] ? t('already used') : S.check.length ? t('not while in check') : RULES.castleTU + ' ' + t('AP'), S.mode === 'castle', !r.length, () => setMode('castle'), t('Swap places with your rook')); }
   }
   function setMode(k) { if (!S.sel || S.busy) return; S.mode = S.mode === k && k !== S.sel.p.modes[0] ? S.sel.p.modes[0] : k; S.path = null; S.blast = null; recalc(); refreshPanel(); if (MODES[S.mode] && MODES[S.mode].kind === 'heal') toast(t(S.odds.length ? 'Click the wounded piece' : 'Nobody wounded within reach')); }
@@ -393,7 +394,7 @@
   $('help').style.zIndex = 11;
   $('setup').onsubmit = e => {
     e.preventDefault(); const d = new FormData(e.target), s = parseInt(d.get('seed'), 10);
-    start({ mode: d.get('mode'), level: d.get('level'), size: d.get('size'), biome: d.get('biome'), fog: !!d.get('fog'), mirror: !!d.get('mirror'), seed: s > 0 ? s : 1 + Math.floor(Math.random() * 999999) });
+    start({ mode: d.get('mode'), level: d.get('level'), size: d.get('size'), biome: d.get('biome'), fog: !!d.get('fog'), mirror: !!d.get('mirror'), tips: !!d.get('tips'), seed: s > 0 ? s : 1 + Math.floor(Math.random() * 999999) });
   };
 
   // ---- Язык ------------------------------------------------------------------
@@ -418,6 +419,7 @@
       view.pan(mx, my);
       if (mouse && mouse.on === cv && !drag && !modal()) { const a = view.tile(mouse.x, mouse.y), h = S.hover; if (!a !== !h || (a && (a.x !== h.x || a.y !== h.y))) hoverAt(a, mouse.x, mouse.y); }
     }
+    if (G) CDCoach.update(S, modal());
     view.frame(dt); requestAnimationFrame(loop);
   }
   // Фон меню — случайная карта

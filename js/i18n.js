@@ -174,6 +174,20 @@
     'Pass the device to your opponent. The field is hidden.': 'Передайте устройство сопернику. Поле скрыто.',
     'Start turn': 'Начать ход',
     'View the field': 'Осмотреть поле',
+    'Tutorial': 'Обучение',
+    'Author\'s blog': 'Блог автора (на английском)',
+    'Skip tutorial': 'Пропустить обучение',
+    'You play White. Click one of your pieces on the field or in the list at the top. A pawn is a good start.': 'Вы играете белыми. Щёлкните свою фигуру на поле или в списке сверху. Начать удобно с пешки.',
+    'Move it': 'Сделайте шаг',
+    'Click a highlighted tile. From the blue area the piece can still fire its basic weapon, from the yellow one it cannot. Shields show which sides are covered.': 'Щёлкните подсвеченную клетку. Из синей зоны фигура ещё сможет выстрелить из основного оружия, из жёлтой уже нет. Щиты показывают, с каких сторон есть укрытие.',
+    'Finish the turn': 'Завершите ход',
+    'Only one piece acts per turn. If it has enough AP left, put it on overwatch: it will fire at the first enemy that moves in sight. Then end the turn.': 'За ход действует только одна фигура. Если у неё остались ОД, поставьте её в дозор: она выстрелит по первому врагу, который двинется на виду. Затем завершите ход.',
+    'Your turn again': 'Снова ваш ход',
+    'A piece gets back only half its AP each turn, so take turns with different pieces. Look around: drag the map, move the mouse to the screen edge, use the wheel to zoom.': 'За ход фигура восстанавливает лишь половину ОД, поэтому ходите разными по очереди. Осмотритесь: тяните карту, ведите мышь к краю экрана, колесом меняйте масштаб.',
+    'Enemy in sight': 'Враг на виду',
+    'Select a piece. The number above an enemy is the chance to hit, and pointing at the enemy shows how it adds up. If cover spoils the shot, come from another side. Click the enemy to fire.': 'Выберите фигуру. Число над врагом — шанс попасть, а при наведении на врага виден расчёт. Если мешает укрытие, зайдите с другой стороны. Щёлкните врага, чтобы выстрелить.',
+    'The goal': 'Цель игры',
+    'Kill the enemy king and keep yours alive. A red dashed line to your king means check: hide him or remove the attacker. Everything else is in the rules (H). Good luck!': 'Убейте вражеского короля и сберегите своего. Красный пунктир к вашему королю — это шах: спрячьте короля или уберите стрелка. Остальное есть в правилах (H). Удачи!',
   };
 
   function initial() {
