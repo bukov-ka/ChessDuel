@@ -46,7 +46,11 @@
       cam.x = f(cam.x, vw, mw, p.l + 30, p.r + 30); cam.y = f(cam.y, vh, mh, p.t + 30, p.b + 30);
     }
     // Поля экрана, занятые панелями
-    inset() { return this.W < 700 ? { l: 30, t: 110, r: 30, b: 200 } : { l: 90, t: 110, r: 250, b: 170 }; }
+    inset() {
+      const p = { ...(this.pads || { l: 90, t: 110, r: 250, b: 170 }) }, k = (this.H - 160) / (p.t + p.b);
+      if (k < 1) { p.t *= k; p.b *= k; } // низкий экран: оставляем хоть полосу поля
+      return p;
+    }
     inZone(x, y) { const [sx, sy] = this.screen(x, y), p = this.inset(); return sx >= p.l && sy >= p.t && sx <= this.W - p.r && sy <= this.H - p.b; }
     // Поместятся ли обе точки в свободную зону при текущем масштабе
     fits(ax, ay, bx, by) { const p = this.inset(), k = T * this.cam.z; return Math.abs(ax - bx) * k <= this.W - p.l - p.r - 20 && Math.abs(ay - by) * k <= this.H - p.t - p.b - 20; }
@@ -76,7 +80,7 @@
     frame(dt) {
       const { c, G, cam, S } = this;
       if (!G) return;
-      this.time += dt;
+      this.time += dt; this.dt = dt;
       if (this.goal) {
         const gx = this.goal.x - this.W / 2 / cam.z, gy = this.goal.y - this.H / 2 / cam.z, k = 1 - Math.exp(-dt * 9), ox = cam.x, oy = cam.y;
         cam.x += (gx - cam.x) * k; cam.y += (gy - cam.y) * k; this.clamp();
@@ -110,7 +114,7 @@
     drawReach(x0, y0, x1, y1) {
       const { c, G, S } = this;
       if (!S || !S.reach || S.busy) return;
-      const r = S.reach.cost, keep = S.sel.tu - S.shotCost;
+      const r = S.range || S.reach.cost, keep = S.sel.tu - S.shotCost;
       const zone = (lim, fill, line) => {
         const ok = (x, y) => G.inside(x, y) && r[y * G.w + x] >= 0 && r[y * G.w + x] <= lim;
         c.fillStyle = fill; c.strokeStyle = line; c.lineWidth = 2.5; c.beginPath();
@@ -121,6 +125,7 @@
         }
         c.stroke();
       };
+      if (S.range) return zone(1, 'rgba(255,120,60,.13)', 'rgba(255,150,90,.9)');
       zone(S.sel.tu, 'rgba(240,190,70,.13)', 'rgba(240,196,90,.9)');
       if (keep >= 0) zone(keep, 'rgba(80,170,230,.2)', 'rgba(130,205,250,.95)');
     }
@@ -135,7 +140,7 @@
       const L = { P: [15, 4], N: [11, 6], B: [22, 3], R: [16, 8], Q: [17, 5], K: [9, 4] }[u.type];
       c.save(); c.rotate(u.face); c.fillStyle = '#1c1f1d'; c.strokeStyle = s.ring; c.lineWidth = 1; c.fillRect(14, -L[1] / 2, L[0], L[1]); c.strokeRect(14, -L[1] / 2, L[0], L[1]); c.restore();
       piece(c, u.type, u.side, 0, -5, 40);
-      if (u.flash > 0) { c.globalAlpha = Math.min(1, u.flash); c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 21, 0, 7); c.fill(); c.globalAlpha = 1; u.flash -= 0.09; }
+      if (u.flash > 0) { c.globalAlpha = Math.min(1, u.flash); c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 21, 0, 7); c.fill(); c.globalAlpha = 1; u.flash -= this.dt * 5.4; }
       const w = 36, h = u.hp / u.maxHp;
       c.fillStyle = '#101512'; c.fillRect(-w / 2 - 1, 17, w + 2, 6); c.fillStyle = h > 0.6 ? '#8fc65a' : h > 0.3 ? '#e8b23e' : '#ea5236'; c.fillRect(-w / 2, 18, w * h, 4);
       if (u.ow) { c.fillStyle = '#ffd772'; c.strokeStyle = '#1c1f1d'; c.lineWidth = 2; c.beginPath(); c.moveTo(9, -20); c.quadraticCurveTo(18, -29, 27, -20); c.quadraticCurveTo(18, -11, 9, -20); c.fill(); c.stroke(); c.fillStyle = '#1c1f1d'; c.beginPath(); c.arc(18, -20, 3, 0, 7); c.fill(); }
@@ -207,9 +212,12 @@
         const cost = S.reach.cost[S.path[S.path.length - 1]];
         this.chip((from.x + 0.5) * T, from.y * T - 8, t('−{0} AP, {1} left', cost, S.sel.tu - cost), '#14201c', '#fff3cf');
       }
-      if (S.blast) {
-        const { x, y, r, p } = S.blast; c.fillStyle = 'rgba(255,110,50,.3)'; c.strokeStyle = '#ff9a5a'; c.lineWidth = 2;
+      const blast = (S.ask && S.ask.blast) || S.blast;
+      if (S.ask) { c.strokeStyle = '#ffd772'; c.lineWidth = 4; c.strokeRect(S.ask.x * T, S.ask.y * T, T, T); }
+      if (blast) {
+        const { x, y, r, p } = blast; c.fillStyle = 'rgba(255,110,50,.3)'; c.strokeStyle = '#ff9a5a'; c.lineWidth = 2;
         for (let b = Math.ceil(y - r); b <= y + r; b++) for (let a = Math.ceil(x - r); a <= x + r; a++) if (Math.hypot(a - x, b - y) <= r) { c.fillRect(a * T, b * T, T, T); c.strokeRect(a * T, b * T, T, T); }
+        for (const u of G.units) if (u.alive && u.side === S.sel.side && Math.hypot(u.x - x, u.y - y) <= r) { c.fillStyle = 'rgba(70,160,255,.55)'; c.fillRect(u.x * T, u.y * T, T, T); this.chip((u.x + 0.5) * T, (u.y + 1) * T, t('Own piece!'), '#1f5f9a', '#fff'); }
         this.chip((x + 0.5) * T, y * T - 8, p ? t('Accuracy {0}%', p) : t('Out of reach'), p ? '#8a3514' : '#444', '#fff');
       }
       for (const o of S.odds || []) this.chip((o.x + 0.5) * T, o.y * T - 14, o.text, o.bg, '#fff');
@@ -223,7 +231,8 @@
         c.strokeStyle = s.color; c.lineWidth = s.w; c.lineCap = 'round'; c.beginPath(); c.moveTo(x(a), y(a)); c.lineTo(x(s.k), y(s.k)); c.stroke();
         c.strokeStyle = '#fff'; c.lineWidth = s.w / 2.5; c.stroke();
       }
-      for (const p of this.parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; p.vy *= 0.94; c.globalAlpha = Math.max(0, 1 - p.t / p.life); c.fillStyle = p.color; c.beginPath(); c.arc(p.x, p.y, p.r * (1 + p.t), 0, 7); c.fill(); }
+      const drag = Math.pow(0.94, dt * 60); // одинаково при 60 и 120 Гц
+      for (const p of this.parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= drag; p.vy *= drag; c.globalAlpha = Math.max(0, 1 - p.t / p.life); c.fillStyle = p.color; c.beginPath(); c.arc(p.x, p.y, p.r * (1 + p.t), 0, 7); c.fill(); }
       c.globalAlpha = 1; this.parts = this.parts.filter(p => p.t < p.life);
       for (const f of this.floats) { f.t += dt; const a = Math.min(1, (1.3 - f.t) * 2.5); c.globalAlpha = Math.max(0, a); c.font = `800 ${(f.big ? 24 : 17) / Math.min(1, this.cam.z)}px Bahnschrift, Segoe UI, sans-serif`; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#111'; c.lineJoin = 'round'; const X = (f.x + 0.5) * T, Y = f.y * T - f.t * 28; c.strokeText(f.text, X, Y); c.fillStyle = f.color; c.fillText(f.text, X, Y); }
       c.globalAlpha = 1; this.floats = this.floats.filter(f => f.t < 1.3);

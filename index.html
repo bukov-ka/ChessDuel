@@ -17,6 +17,7 @@
   </div>
   <div id="side">
     <canvas id="mini" aria-label="Minimap"></canvas>
+    <button id="bMore" title="Options">☰</button>
     <div id="tools">
       <button id="bSpeed" title="Animation speed">×1</button>
       <button id="bSound" title="Sound (M)">Sound: on</button>
@@ -33,6 +34,7 @@
   </div>
 </div>
 <div id="coach" hidden role="status"><b id="coT"></b><span id="coN"></span><p id="coP"></p><div class="row"><button class="go" id="coOk">Got it</button><button id="coSkip">Skip tutorial</button></div></div>
+<div id="ask" hidden role="dialog" aria-labelledby="asT"><b id="asT"></b><p id="asP"></p><div class="row"><button class="go" id="asGo">Fire</button><button id="asNo">Cancel</button></div></div>
 <div id="tip" hidden></div>
 <div id="banner"></div>
 
@@ -76,7 +78,7 @@
     <h3>Turns</h3>
     <p>Pick <b>one</b> piece and spend its action points (AP) on steps, shots and abilities in any order. Once it has done anything, no other piece can act this turn. Only half the AP comes back each turn, so running a lone queen everywhere is a poor plan.</p>
     <h3>Shooting</h3>
-    <p>Hit chance is shown above each enemy; hover to see how it adds up. Crates and sandbags give −22, walls and rocks −42, but only for a piece right behind them and only against shots from that side. Several covers do not add up. Flank the target: you hit more often, and the critical chance is 25% instead of 5%. Cover can be destroyed, and barrels explode.</p>
+    <p>Hit chance is shown above each enemy; hover to see how it adds up. Crates and sandbags give −22, walls and rocks −42, but only for a piece right behind them and only against shots from that side. Several covers do not add up. Flank the target: you hit more often, and the critical chance is 25% instead of 5%. You can shoot at walls, trees and other obstacles to clear the way; barrels explode.</p>
     <h3>Overwatch</h3>
     <p>A piece on overwatch fires once at the first enemy that moves in its sight. It stays on overwatch until it fires or starts acting. This is your “defended square”.</p>
     <h3>Medkits</h3>
@@ -95,7 +97,7 @@
     <h3>Ход</h3>
     <p>Выберите <b>одну</b> фигуру и тратьте её очки действий (ОД) на шаги, выстрелы и приёмы в любом порядке. Как только она что-то сделала, другие в этот ход не ходят. ОД восстанавливаются наполовину за ход, поэтому гонять одного ферзя невыгодно.</p>
     <h3>Огонь</h3>
-    <p>Шанс попадания виден над врагом, при наведении появляется расчёт. Ящики и мешки дают −22, стены и скалы −42, но только фигуре вплотную за ними и только от огня с этой стороны. Несколько укрытий не складываются. Зайдите с фланга: и точнее, и критический удар 25% вместо 5%. Укрытия разрушаются, бочки взрываются.</p>
+    <p>Шанс попадания виден над врагом, при наведении появляется расчёт. Ящики и мешки дают −22, стены и скалы −42, но только фигуре вплотную за ними и только от огня с этой стороны. Несколько укрытий не складываются. Зайдите с фланга: и точнее, и критический удар 25% вместо 5%. По стенам, деревьям и другим преградам можно стрелять, чтобы расчистить путь; бочки взрываются.</p>
     <h3>Дозор</h3>
     <p>Фигура в дозоре стреляет один раз по первому, кто двинется у неё на виду. Дозор держится, пока не сработает или пока фигура не начнёт действовать. Это и есть «защищённая клетка».</p>
     <h3>Аптечки</h3>
@@ -114,6 +116,7 @@
 </div></div>
 
 <div id="curtain" class="modal opaque" hidden><div class="sheet small"><h2 id="cuT"></h2><p>Pass the device to your opponent. The field is hidden.</p><div class="row"><button class="go" id="cuGo">Start turn</button></div></div></div>
+<div id="lost" class="modal" hidden><div class="sheet small"><h2>Active piece lost</h2><p id="loP"></p><div class="row"><button class="go" id="loGo">Pass the turn</button></div></div></div>
 <div id="over" class="modal" hidden><div class="sheet small"><h2 id="ovT"></h2><p id="ovP"></p><table id="ovS"></table>
   <div class="row"><button class="go" id="ovNew">New game</button><button id="ovLook">View the field</button></div></div></div>
 

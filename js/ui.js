@@ -67,7 +67,7 @@
         if (!see(u)) { u.rx = u.x; u.ry = u.y; return; }
         if (!own(u) && !view.inZone(u.x, u.y)) { await settle(); view.keep(u.x, u.y); await wait(140); } else if (own(u)) view.keep(u.x, u.y);
         play(jump ? 'jump' : 'step');
-        await anim(jump ? 250 : 95, k => { u.rx = px + (u.x - px) * k; u.ry = py + (u.y - py) * k; u.air = jump && k < 1 ? Math.sin(k * Math.PI) : 0; });
+        await anim(jump ? 380 : 150, k => { u.rx = px + (u.x - px) * k; u.ry = py + (u.y - py) * k; u.air = jump && k < 1 ? Math.sin(k * Math.PI) : 0; });
         refreshPanel();
       },
       async spotted({ u, fresh }) { if (own(u)) { for (const e of fresh) view.float(e.x, e.y, t('Spotted!'), '#ffd772'); log(t('Spotted: ') + fresh.map(e => t(e.p.name) + ' ' + cell(e.x, e.y)).join(', ')); await wait(250); } },
@@ -78,18 +78,18 @@
         const chase = first && await aim(u, tx, ty);
         play(m.snd);
         const a = Math.atan2(ty - u.y, tx - u.x), off = hit ? 0.12 : 0.75, ex = tx + (Math.random() - 0.5) * off * 2 + (hit ? 0 : Math.cos(a) * 1.6), ey = ty + (Math.random() - 0.5) * off * 2 + (hit ? 0 : Math.sin(a) * 1.6);
-        if (m.kind === 'melee') { const X = u.x, Y = u.y; await anim(170, k => { const q = Math.sin(k * Math.PI) * 0.55; u.rx = X + Math.cos(a) * q; u.ry = Y + Math.sin(a) * q; }); u.rx = u.x; u.ry = u.y; return; }
+        if (m.kind === 'melee') { const X = u.x, Y = u.y; await anim(270, k => { const q = Math.sin(k * Math.PI) * 0.55; u.rx = X + Math.cos(a) * q; u.ry = Y + Math.sin(a) * q; }); u.rx = u.x; u.ry = u.y; return; }
         const n = m.snd === 'shotgun' ? 6 : 1, d = Math.hypot(tx - u.x, ty - u.y), list = [];
         for (let k = 0; k < n; k++) list.push({ x0: (u.x + 0.5 + Math.cos(a) * 0.6) * T, y0: (u.y + 0.5 + Math.sin(a) * 0.6) * T, x1: (ex + 0.5 + (n > 1 ? (Math.random() - 0.5) * 1.1 : 0)) * T, y1: (ey + 0.5 + (n > 1 ? (Math.random() - 0.5) * 1.1 : 0)) * T, k: 0, len: chase ? 0.12 : 0.35, w: m.snd === 'plasma' ? 7 : m.snd === 'sniper' ? 5 : 3.5, color: m.snd === 'plasma' ? '#6ff0c0' : '#ffca57' });
         view.shots.push(...list); view.burst(u.x + Math.cos(a) * 0.6, u.y + Math.sin(a) * 0.6, 4, ['#ffe9a0', '#ffb347'], 60);
         const cam = chase && camPath(tx, ty);
-        await anim(chase ? flight(d) : Math.min(230, 60 + d * 11), k => { list.forEach(s => (s.k = k)); if (cam) cam(k); });
+        await anim(chase ? flight(d) : Math.min(380, 100 + d * 18), k => { list.forEach(s => (s.k = k)); if (cam) cam(k); });
         if (!own(u)) linger = performance.now() + 700 / speed;
         view.shots = view.shots.filter(s => !list.includes(s));
-        if (last) await wait(110);
+        if (last) await wait(200);
       },
-      async miss({ t: v }) { if (see(v)) view.float(v.x, v.y, t('Miss'), '#d6dbd0'); await wait(60); },
-      async dmg({ t: q, v, crit }) { if (!see(q)) return; q.flash = 1; play('hit'); view.float(q.x, q.y, (crit ? t('Crit −') : '−') + v, crit ? '#ffb02e' : '#ff7a5c', crit || v > 35); view.burst(q.x, q.y, 9, ['#ff7a5c', '#ffd0a0'], 110); refreshPanel(); rosters(); await wait(130); },
+      async miss({ t: v }) { if (see(v)) view.float(v.x, v.y, t('Miss'), '#d6dbd0'); await wait(110); },
+      async dmg({ t: q, v, crit }) { if (!see(q)) return; q.flash = 1; play('hit'); view.float(q.x, q.y, (crit ? t('Crit −') : '−') + v, crit ? '#ffb02e' : '#ff7a5c', crit || v > 35); view.burst(q.x, q.y, 9, ['#ff7a5c', '#ffd0a0'], 110); refreshPanel(); rosters(); await wait(200); },
       async guard({ t: v }) { if (see(v)) view.float(v.x, v.y, t('Bodyguards shield the king'), '#9fd8ff'); await wait(80); },
       async death({ t: v }) {
         rosters();
@@ -103,7 +103,7 @@
         const chase = await aim(u, tx, ty);
         const s = { x0: (u.x + 0.5) * T, y0: (u.y + 0.5) * T, x1: (tx + 0.5) * T, y1: (ty + 0.5) * T, k: 0, arc: m.arc ? 85 : 0 }; view.shots.push(s); play('jump');
         const cam = chase && camPath(tx, ty);
-        await anim(chase ? flight(Math.hypot(tx - u.x, ty - u.y)) : m.arc ? 420 : 300, k => { s.k = k; if (cam) cam(k); }); view.shots = view.shots.filter(q => q !== s);
+        await anim(chase ? flight(Math.hypot(tx - u.x, ty - u.y)) : m.arc ? 650 : 480, k => { s.k = k; if (cam) cam(k); }); view.shots = view.shots.filter(q => q !== s);
         if (!own(u)) linger = performance.now() + 900 / speed;
       },
       async boom({ x, y, r }) { if (!seeTile(x, y)) return; play('boom'); view.shake = 14; view.burst(x, y, 60 * r, ['#ffdf80', '#ff8a3c', '#c2452b', '#4b4640'], 230 * r); await wait(260); },
@@ -122,7 +122,7 @@
     Object.assign(S, { sel: null, reach: null, path: null, odds: [], blast: null, check: [], hover: null, busy: true });
     S.viewer = c.mode === 'watch' ? -1 : 0;
     view.load(G, c.biome === 'any' ? names[c.seed % 3] : c.biome);
-    $('hud').hidden = false; for (const m of ['menu', 'over', 'curtain', 'help']) $(m).hidden = true;
+    $('hud').hidden = false; for (const m of ['menu', 'over', 'curtain', 'help', 'lost']) $(m).hidden = true; closeAsk();
     $('mBack').hidden = false; $('log').textContent = '';
     log(t('Map no. {0}', c.seed));
     CDCoach.start(G, !!c.tips && c.mode === 'ai');
@@ -160,23 +160,31 @@
   }
   async function endTurn() {
     if (S.busy || !human(G.turn) || G.winner !== null) return;
-    S.busy = true;
+    closeAsk(); S.busy = true;
     if (S.viewer >= 0 && !!G.checkers(1 - G.turn).length && G.visible(G.turn, G.king(1 - G.turn))) { log(t('The enemy king is in check'), 'good'); }
     await G.endTurn(); beginTurn();
   }
   async function act(fn) {
     if (S.busy) return;
-    const id = gameId; S.busy = true; hideTip(); S.path = null; S.blast = null; refreshPanel();
+    const id = gameId; S.busy = true; closeAsk(); hideTip(); S.path = null; S.blast = null; refreshPanel();
     const ok = await fn();
     if (id !== gameId) return;
     S.busy = false;
     if (S.viewer >= 0) S.check = G.checkers(S.viewer);
     if (G.winner !== null) return finish();
+    if (G.active && !G.active.alive) {
+      const dead = G.active; S.busy = true; select(null); rosters(); header(); await wait(700);
+      if (id !== gameId) return;
+      $('loP').textContent = t('{0} died while acting, so the turn passes to the opponent.', t(dead.p.name));
+      $('lost').hidden = false; $('loGo').focus();
+      return;
+    }
     if (S.sel && !S.sel.alive) select(null);
     else if (S.sel) { const m = MODES[S.mode]; if (S.mode === 'castle' || (m && m.ammo)) S.mode = S.sel.p.modes[0]; if (!S.sel.p.modes.includes(S.mode)) S.mode = S.sel.p.modes[0]; recalc(); }
     rosters(); header(); refreshPanel();
     return ok;
   }
+  $('loGo').onclick = () => { $('lost').hidden = true; S.busy = false; endTurn(); };
   function finish() {
     S.busy = true; S.viewer = -1; select(null); rosters(); header();
     const w = G.winner, k = G.king(1 - w); view.glide(k.x, k.y);
@@ -191,17 +199,18 @@
 
   // ---- Выбор и подсказки -----------------------------------------------------
   function select(u) {
+    closeAsk(); tap = null;
     S.sel = u; S.mode = u ? u.p.modes[0] : null; S.path = null; S.blast = null; recalc(); refreshPanel(); hideTip();
     if (G) rosters();
   }
   function recalc() {
-    const u = S.sel; S.odds = [];
+    const u = S.sel; S.odds = []; S.range = null;
     if (!u) { S.reach = null; return; }
     S.shotCost = MODES[u.p.modes[0]].tu; S.reach = G.reach(u);
     if (S.mode === 'castle') { S.odds = G.castleRooks(u.side).map(r => ({ x: r.x, y: r.y, text: t('Here'), bg: '#7a5c14' })); return; }
     const m = MODES[S.mode];
     if (m.kind === 'heal') { S.odds = G.team(u.side).filter(a => a.hp < a.maxHp && Game.dist(a.x, a.y, u.x, u.y) <= m.max).map(a => ({ x: a.x, y: a.y, text: '+' + Math.min(m.heal, a.maxHp - a.hp), bg: '#3f7a2c' })); return; }
-    if (m.kind === 'blast') return;
+    if (m.kind === 'blast') { S.range = new Int8Array(G.N).fill(-1); for (let j = 0; j < G.N; j++) if (G.blastChance(u, m, j % G.w, (j / G.w) | 0)) S.range[j] = 1; return; }
     for (const e of G.vis[u.side]) {
       if (!e.alive) continue;
       const p = G.chance(u, m, u.x, u.y, e, e.x, e.y);
@@ -220,10 +229,22 @@
       return paintCost(S.reach.cost[G.i(at.x, at.y)]);
     }
     if (o) {
-      const q = CDData.OBJ[o], p = o === 'barrel' && m && m.kind === 'gun' ? G.chance(u, m, u.x, u.y, null, at.x, at.y) : 0;
-      showTip(`<b>${t(q.name)}</b><br><em>${t(q.cover === 2 ? 'Full cover: −42 to hit a piece right behind it' : q.cover ? 'Half cover: −22 to hit a piece right behind it' : 'Conceals whoever stands in it, −12')}${q.explosive ? t('. Explodes') : ''}</em>${p ? `<div class="big">${p}%</div>${t('Click to shoot the barrel')}` : ''}`, sx, sy);
+      const q = CDData.OBJ[o], p = objChance(at);
+      showTip(`<b>${t(q.name)}</b><br><em>${t(q.cover === 2 ? 'Full cover: −42 to hit a piece right behind it' : q.cover ? 'Half cover: −22 to hit a piece right behind it' : 'Conceals whoever stands in it, −12')}${q.explosive ? t('. Explodes') : ''}</em>${p ? `<div class="big">${p}%</div>${t('HP')} ${G.map.hp[G.i(at.x, at.y)]}, ${t('Click to shoot at it')}` : ''}`, sx, sy);
     } else hideTip();
     paintCost();
+  }
+  // Шанс попасть в препятствие из выбранного оружия, 0 — нельзя
+  function objChance(at) { const u = S.sel, m = u && MODES[S.mode]; return m && m.kind === 'gun' && G.target(at.x, at.y) ? G.chance(u, m, u.x, u.y, null, at.x, at.y) : 0; }
+  // Карточка подтверждения: выстрел не во врага. Повторный щелчок по той же клетке — тоже «Огонь».
+  function closeAsk() { S.ask = null; $('ask').hidden = true; }
+  function ask(at, title, text, blast) {
+    const u = S.sel, key = S.mode;
+    S.ask = { x: at.x, y: at.y, blast, go: () => act(() => G.attack(u, key, at.x, at.y)) };
+    hideTip(); $('asT').textContent = title; $('asP').textContent = text; $('ask').hidden = false;
+    $('ask').style.bottom = innerHeight - $('panel').getBoundingClientRect().top + 8 + 'px';
+    const [sx, sy] = view.screen(at.x, at.y), r = $('ask').getBoundingClientRect();
+    if (sy > r.top - 50 && sx > r.left - 30 && sx < r.right + 30) view.pan(0, sy - r.top + 90); // цель не под карточкой
   }
   function tipUnit(e, sx, sy) {
     const u = S.sel, m = u && MODES[S.mode];
@@ -238,14 +259,17 @@
   function showTip(html, sx, sy) { const t = $('tip'); t.innerHTML = html; t.hidden = false; const r = t.getBoundingClientRect(); t.style.left = Math.max(4, Math.min(innerWidth - r.width - 8, sx + 18)) + 'px'; t.style.top = Math.max(4, sy + 18 + r.height > innerHeight ? sy - r.height - 12 : sy + 18) + 'px'; }
   function hideTip() { $('tip').hidden = true; }
 
-  async function click(at) {
+  async function click(at, touch) {
     if (!at || !G || S.busy || !human(G.turn)) return;
+    if (S.ask) { if (S.ask.x === at.x && S.ask.y === at.y) return S.ask.go(); closeAsk(); }
     const u = S.sel, e = G.unitAt(at.x, at.y), vis = e && G.visible(G.turn, e) ? e : null, m = u && MODES[S.mode];
     if (S.mode === 'castle' && vis && vis.side === G.turn && vis.type === 'R') return act(() => G.castle(G.turn, vis));
     if (m && m.kind === 'heal' && vis && vis.side === G.turn && S.odds.some(o => o.x === at.x && o.y === at.y)) return G.usable(u, m) ? act(() => G.attack(u, S.mode, at.x, at.y)) : toast(t('Not enough AP'));
     if (m && m.kind === 'blast' && !(vis && vis.side === G.turn)) {
       if (!G.usable(u, m)) return toast(t(u.tu < m.tu ? 'Not enough AP' : 'No charges left'));
       if (!G.blastChance(u, m, at.x, at.y)) return toast(t('Out of reach'));
+      const near = q => Game.dist(q.x, q.y, at.x, at.y) <= m.radius, foes = [...G.vis[u.side]].filter(q => q.alive && near(q)).length, own = G.team(u.side).filter(near).length;
+      if (touch || !foes || own) return ask(at, `${t(m.name)}: ${G.blastChance(u, m, at.x, at.y)}%`, t('In the blast: enemies {0}, own pieces {1}', foes, own) + `. ${m.tu} ${t('AP')}`, { x: at.x, y: at.y, r: m.radius, p: G.blastChance(u, m, at.x, at.y) });
       return act(() => G.attack(u, S.mode, at.x, at.y));
     }
     if (vis && vis.side === G.turn) {
@@ -254,10 +278,15 @@
       return select(vis);
     }
     if (!u) return;
-    if (vis || G.objAt(at.x, at.y) === 'barrel') {
-      if (!m || m.kind === 'heal') return;
-      if (!G.chance(u, m, u.x, u.y, vis, at.x, at.y)) return vis ? toast(t('No line of fire or too far')) : undefined;
+    const obj = !vis && G.target(at.x, at.y);
+    if (vis || obj) {
+      if (!m || m.kind === 'heal' || (obj && m.kind !== 'gun')) return;
+      if (!G.chance(u, m, u.x, u.y, vis, at.x, at.y)) return toast(t('No line of fire or too far'));
       if (!G.usable(u, m)) return toast(t('Not enough AP'));
+      if (obj) {
+        const o = CDData.OBJ[G.objAt(at.x, at.y)], hp = Math.ceil(G.map.hp[G.i(at.x, at.y)]);
+        return ask(at, t('Shoot: {0}', t(o.name)), `${t('Hit chance')} ${objChance(at)}%. ` + (o.explosive ? t('One hit and it explodes') : t('Durability {0}, damage {1}', hp, m.tdmg + (m.shots > 1 ? ' × ' + m.shots : ''))) + `. ${m.tu} ${t('AP')}`);
+      }
       return act(() => G.attack(u, S.mode, at.x, at.y));
     }
     const j = G.i(at.x, at.y);
@@ -292,7 +321,15 @@
     }
   }
   function paintCost(cost) { const q = document.querySelector('#card u.cost'); if (!q || !S.sel) return; const u = S.sel, c = Math.min(cost || 0, u.tu); q.style.left = 100 * (u.tu - c) / u.maxTu + '%'; q.style.width = 100 * c / u.maxTu + '%'; q.style.right = 'auto'; }
-  function refreshPanel() {
+  // Сколько поля закрыто панелями: от этого зависят запас прокрутки и зона обзора камеры
+  function measure() {
+    if (!G || $('hud').hidden) return;
+    const b = id => $(id).getBoundingClientRect().bottom, small = innerWidth <= 760;
+    view.pads = { l: small ? 30 : 90, r: small ? 30 : 250, t: Math.max(100, b('ros0'), b('ros1'), small ? b('bMore') : 0) + 10, b: Math.max(small ? 0 : 160, innerHeight - $('panel').getBoundingClientRect().top) + 10 };
+  }
+  addEventListener('resize', measure);
+  function refreshPanel() { paintPanel(); measure(); }
+  function paintPanel() {
     if (!G) return;
     const u = S.sel, f = $('face').getContext('2d'), mine = human(G.turn) && !S.busy; f.clearRect(0, 0, 128, 128);
     const acts = $('acts'); acts.textContent = '';
@@ -312,7 +349,7 @@
     btn(`<span class="ow">${t('Overwatch')}</span>`, G.owCost(u) + ' ' + t('AP') + ', O', u.ow, u.ow || u.tu < G.owCost(u), () => doOw(), t('Fires once at the first enemy that moves in sight. Paid for now, stays on until it fires or the piece acts'), !u.ow && u.tu < G.owCost(u));
     if (u.type === 'K') { const r = G.castleRooks(u.side); btn(t('Castling'), G.castled[u.side] ? t('already used') : S.check.length ? t('not while in check') : RULES.castleTU + ' ' + t('AP'), S.mode === 'castle', !r.length, () => setMode('castle'), t('Swap places with your rook')); }
   }
-  function setMode(k) { if (!S.sel || S.busy) return; S.mode = S.mode === k && k !== S.sel.p.modes[0] ? S.sel.p.modes[0] : k; S.path = null; S.blast = null; recalc(); refreshPanel(); if (MODES[S.mode] && MODES[S.mode].kind === 'heal') toast(t(S.odds.length ? 'Click the wounded piece' : 'Nobody wounded within reach')); }
+  function setMode(k) { if (!S.sel || S.busy) return; closeAsk(); tap = null; S.mode = S.mode === k && k !== S.sel.p.modes[0] ? S.sel.p.modes[0] : k; S.path = null; S.blast = null; recalc(); refreshPanel(); if (MODES[S.mode] && MODES[S.mode].kind === 'heal') toast(t(S.odds.length ? 'Click the wounded piece' : 'Nobody wounded within reach')); }
   function doOw() { const u = S.sel; if (!u || S.busy) return; if (u.tu < G.owCost(u)) return toast(t('Not enough AP')); act(() => G.overwatch(u)); }
   function next(d) {
     if (S.busy || !human(G.turn)) return;
@@ -342,15 +379,21 @@
     const t = view.tile(e.clientX, e.clientY);
     if (e.pointerType === 'touch' && t && S.sel) {
       const q = G.unitAt(t.x, t.y), same = tap && tap.x === t.x && tap.y === t.y;
-      if (!same && !(q && q.side === G.turn)) { tap = t; return hoverAt(t, e.clientX, e.clientY); }
+      if (!same && !(q && q.side === G.turn)) {
+        tap = t; hoverAt(t, e.clientX, e.clientY);
+        // для гранат и препятствий вместо второго касания — карточка с кнопкой
+        const m = MODES[S.mode]; if (m && (m.kind === 'blast' ? S.blast && S.blast.p : objChance(t))) click(t, true);
+        return;
+      }
     }
     tap = null; click(t);
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('pointerleave', () => { if (!drag) { S.hover = null; S.path = null; S.blast = null; hideTip(); } });
+  // после касания браузер тоже шлёт pointerleave — подсказку при этом не трогаем
+  cv.addEventListener('pointerleave', e => { if (!drag && e.pointerType !== 'touch') { S.hover = null; S.path = null; S.blast = null; hideTip(); } });
   cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('wheel', e => { e.preventDefault(); view.zoom(Math.exp(-e.deltaY * 0.0013), e.clientX, e.clientY); }, { passive: false });
-  function cancel() { if (!S.sel || S.busy) return; if (S.mode !== S.sel.p.modes[0]) setMode(S.sel.p.modes[0]); else if (!G.active) select(null); }
+  function cancel() { if (S.ask) return closeAsk(); if (!S.sel || S.busy) return; if (S.mode !== S.sel.p.modes[0]) setMode(S.sel.p.modes[0]); else if (!G.active) select(null); }
   const jump = e => { const r = $('mini').getBoundingClientRect(); view.center((e.clientX - r.left) / r.width * G.w - 0.5, (e.clientY - r.top) / r.height * G.h - 0.5); };
   $('mini').addEventListener('pointerdown', e => { try { $('mini').setPointerCapture(e.pointerId); } catch (_) { /* то же */ } jump(e); });
   $('mini').addEventListener('pointermove', e => { if (e.buttons) jump(e); });
@@ -368,7 +411,7 @@
     return edgeT > 0.12 ? [x, y] : [0, 0]; // короткая задержка от случайных касаний края
   }
 
-  const keys = new Set(), modal = () => ['menu', 'help', 'curtain', 'over'].some(m => !$(m).hidden);
+  const keys = new Set(), modal = () => ['menu', 'help', 'curtain', 'over', 'lost'].some(m => !$(m).hidden);
   addEventListener('keydown', e => {
     if (!$('help').hidden && e.code === 'Escape') { $('help').hidden = true; return; }
     if (!G || modal() || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -376,7 +419,7 @@
     const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
     if (n && S.sel) { const k = S.sel.p.modes[n[1] - 1]; if (k && !(MODES[k].ammo && !S.sel.ammo[k])) setMode(k); }
     else if (e.code === 'Tab') { e.preventDefault(); next(e.shiftKey ? -1 : 1); }
-    else if (e.code === 'Enter' && !e.repeat) { e.preventDefault(); endTurn(); }
+    else if (e.code === 'Enter' && !e.repeat) { e.preventDefault(); if (S.ask) S.ask.go(); else endTurn(); }
     else if (e.code === 'KeyO') doOw();
     else if (e.code === 'KeyC') { const u = S.sel || G.king(Math.max(0, S.viewer)); view.glide(u.x, u.y); }
     else if (e.code === 'Escape') cancel();
@@ -385,6 +428,9 @@
   });
   addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 
+  $('asGo').onclick = () => { if (S.ask) S.ask.go(); }; $('asNo').onclick = closeAsk;
+  $('bMore').onclick = () => { $('tools').classList.toggle('open'); $('bMore').blur(); };
+  cv.addEventListener('pointerdown', () => $('tools').classList.remove('open'));
   $('bEnd').onclick = () => { $('bEnd').blur(); endTurn(); };
   $('bSpeed').onclick = e => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; e.target.textContent = '×' + speed; e.target.blur(); };
   $('bSound').onclick = e => { sound = !sound; soundLabel(); $('bSound').blur(); };
@@ -403,7 +449,7 @@
     soundLabel();
     $('setup').elements.lang.value = CDI18n.lang;
     if (!G) return;
-    header(); rosters(); refreshPanel(); if (S.sel) recalc();
+    closeAsk(); header(); rosters(); refreshPanel(); if (S.sel) recalc();
   }
   for (const r of $('setup').elements.lang) r.onchange = () => { CDI18n.set(r.value); relabel(); };
   CDI18n.apply(); relabel();

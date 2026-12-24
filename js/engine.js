@@ -276,7 +276,7 @@
         await this.fire(u, m, t);
         return true;
       }
-      if (m.kind === 'gun' && this.objAt(tx, ty) === 'barrel') {
+      if (m.kind === 'gun' && this.target(tx, ty)) {
         const p = this.chance(u, m, u.x, u.y, null, tx, ty);
         if (!p) return false;
         this.claim(u); u.tu -= m.tu;
@@ -285,12 +285,16 @@
         for (let k = 0; k < m.shots; k++) {
           const hit = this.rand() * 100 < p;
           await this.fx('shot', { u, m, tx, ty, hit, first: !k, last: k === m.shots - 1 });
-          if (hit) { await this.hurtObj(tx, ty, 99, u); break; }
+          if (hit) await this.hurtObj(tx, ty, this.objDmg(m, tx, ty), u);
+          if (!this.target(tx, ty)) break;
         }
         return true;
       }
       return false;
     }
+    // Препятствие, по которому можно стрелять (кусты проходимы и не в счёт)
+    target(x, y) { const o = this.objAt(x, y); return !!o && !!OBJ[o].block; }
+    objDmg(m, x, y) { return OBJ[this.objAt(x, y)].explosive ? 99 : m.tdmg; }
     async fire(u, m, t, o) {
       u.face = Math.atan2(t.y - u.y, t.x - u.x);
       u.reveal = this.turnNo + 1; this.updateVis();
