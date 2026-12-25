@@ -58,6 +58,7 @@ button:disabled { opacity: .42; cursor: default; }
 @keyframes pulse { to { box-shadow: 0 0 0 5px rgba(217,172,74,.4); } }
 
 #tip { position: fixed; z-index: 5; pointer-events: none; background: #111815; border: 1px solid #5c7168; border-radius: 4px; padding: 6px 9px; font-size: 12px; min-width: 130px; max-width: 240px; }
+#tip .peek { color: var(--brass); margin-top: 4px; }
 #tip b { font: 600 15px var(--head); } #tip .big { font: 600 24px/1.1 var(--head); color: var(--brass); }
 #tip dl { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; margin: 3px 0 0; } #tip dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 #tip dd.m { color: #ff9c82; } #tip dd.p { color: #b5dc8d; } #tip em { color: var(--dim); font-style: normal; }

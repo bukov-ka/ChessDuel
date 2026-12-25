@@ -92,6 +92,9 @@
       return best;
     }
 
+    // Напрямую закрыто, но кто-то из двоих выглядывает из-за угла
+    peek(ax, ay, bx, by) { return this.sight(ax, ay, bx, by) >= 0 && this.trace(ax, ay, bx, by) < 0; }
+
     // ---- Обзор -------------------------------------------------------------
     updateVis() { this.updateSide(0); this.updateSide(1); }
     updateSide(s) {

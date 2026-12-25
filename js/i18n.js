@@ -57,6 +57,7 @@
     'Cover': 'Укрытие',
     'Target in a bush': 'Цель в кустах',
     'Power line': 'Линия силы',
+    'Around the corner': 'Из-за угла',
     'King nearby': 'Король рядом',
     'Target leaping': 'Цель в прыжке',
     'Overwatch': 'Дозор',

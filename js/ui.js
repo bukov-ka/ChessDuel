@@ -230,7 +230,7 @@
     }
     if (o) {
       const q = CDData.OBJ[o], p = objChance(at);
-      showTip(`<b>${t(q.name)}</b><br><em>${t(q.cover === 2 ? 'Full cover: −42 to hit a piece right behind it' : q.cover ? 'Half cover: −22 to hit a piece right behind it' : 'Conceals whoever stands in it, −12')}${q.explosive ? t('. Explodes') : ''}</em>${p ? `<div class="big">${p}%</div>${t('HP')} ${G.map.hp[G.i(at.x, at.y)]}, ${t('Click to shoot at it')}` : ''}`, sx, sy);
+      showTip(`<b>${t(q.name)}</b><br><em>${t(q.cover === 2 ? 'Full cover: −42 to hit a piece right behind it' : q.cover ? 'Half cover: −22 to hit a piece right behind it' : 'Conceals whoever stands in it, −12')}${q.explosive ? t('. Explodes') : ''}</em>${p ? `<div class="big">${p}%</div>${t('HP')} ${G.map.hp[G.i(at.x, at.y)]}, ${t('Click to shoot at it')}${peekNote(u, at.x, at.y)}` : ''}`, sx, sy);
     } else hideTip();
     paintCost();
   }
@@ -246,12 +246,13 @@
     const [sx, sy] = view.screen(at.x, at.y), r = $('ask').getBoundingClientRect();
     if (sy > r.top - 50 && sx > r.left - 30 && sx < r.right + 30) view.pan(0, sy - r.top + 90); // цель не под карточкой
   }
+  const peekNote = (u, x, y) => (G.peek(u.x, u.y, x, y) ? `<div class="peek">${t('Around the corner')}</div>` : '');
   function tipUnit(e, sx, sy) {
     const u = S.sel, m = u && MODES[S.mode];
     let h = `<b>${t(e.p.name)}</b> <em>${t(e.p.role)}, ${cell(e.x, e.y)}</em><br>HP ${e.hp}/${e.maxHp}${e.armor ? t(', armour ') + e.armor : ''}${e.ow ? t(', on overwatch') : ''}`;
     if (u && m && e.side !== u.side && (m.kind === 'gun' || m.kind === 'melee')) {
       const parts = [], p = G.chance(u, m, u.x, u.y, e, e.x, e.y, parts), a = m.pierce ? 0 : e.armor;
-      if (p) h += `<div class="big">${p}%${m.shots > 1 ? ' × ' + m.shots : ''}</div>${t('Damage')} ${Math.max(1, m.dmg[0] - a)}–${Math.max(1, m.dmg[1] - a)}, ${t('crit')} ${G.critChance(m, e.x, e.y, u.x, u.y)}%<dl>` + parts.map(([l, v], i) => `<dt>${t(l)}</dt><dd class="${i ? (v < 0 ? 'm' : 'p') : ''}">${i && v > 0 ? '+' : ''}${String(v).replace('-', '−')}</dd>`).join('') + '</dl>' + (u.tu < m.tu ? `<em>${t('Not enough AP')}</em>` : '');
+      if (p) h += `<div class="big">${p}%${m.shots > 1 ? ' × ' + m.shots : ''}</div>${t('Damage')} ${Math.max(1, m.dmg[0] - a)}–${Math.max(1, m.dmg[1] - a)}, ${t('crit')} ${G.critChance(m, e.x, e.y, u.x, u.y)}%<dl>` + parts.map(([l, v], i) => `<dt>${t(l)}</dt><dd class="${i ? (v < 0 ? 'm' : 'p') : ''}">${i && v > 0 ? '+' : ''}${String(v).replace('-', '−')}</dd>`).join('') + '</dl>' + peekNote(u, e.x, e.y) + (u.tu < m.tu ? `<em>${t('Not enough AP')}</em>` : '');
       else h += `<br><em>${Game.dist(u.x, u.y, e.x, e.y) > m.max ? t('Too far for this weapon') : t('No line of fire')}</em>`;
     }
     showTip(h, sx, sy);
