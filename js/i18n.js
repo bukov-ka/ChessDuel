@@ -190,6 +190,8 @@
     'Pass the turn': 'Передать ход',
     '{0} died while acting, so the turn passes to the opponent.': '{0}: погибла в свой ход. Ход переходит к сопернику.',
     'Author\'s blog': 'Блог автора (на английском)',
+    'Ideas and bugs': 'Идеи и ошибки',
+    'Source code': 'Исходный код',
     'Skip tutorial': 'Пропустить обучение',
     'You play White. Click one of your pieces on the field or in the list at the top. A pawn is a good start.': 'Вы играете белыми. Щёлкните свою фигуру на поле или в списке сверху. Начать удобно с пешки.',
     'Move it': 'Сделайте шаг',

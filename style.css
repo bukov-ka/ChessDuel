@@ -85,7 +85,7 @@ fieldset label span { display: block; padding: 6px 11px; border: 1px solid var(-
 fieldset input:checked + span { background: var(--brass); border-color: var(--brass); color: #1d1a10; } fieldset input:focus-visible + span { outline: 2px solid var(--paper); outline-offset: 2px; }
 .seed { color: var(--dim); display: flex; align-items: center; gap: 8px; margin-left: 10px; } .seed input { width: 104px; font: inherit; color: var(--paper); background: #121917; border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .go { background: var(--brass); color: #1d1a10; border-color: #f0cb77; font-weight: 600; padding: 9px 20px; } .go:hover:not(:disabled) { background: #eac067; }
-.by { margin: 16px 0 0; } .by a { color: var(--blue); }
+.by { margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 6px 20px; } .by a { color: var(--blue); }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; } .cols p { margin: 4px 0; } .cols h3:first-child { margin-top: 0; }
 kbd { font: 12px Consolas, monospace; background: #121917; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }
 table { width: 100%; border-collapse: collapse; margin: 8px 0; font-variant-numeric: tabular-nums; } td, th { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: right; } td:first-child, th:first-child { text-align: left; }

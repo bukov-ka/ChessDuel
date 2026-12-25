@@ -33,3 +33,7 @@ Open `index.html` in a browser. It is plain HTML, CSS and JavaScript with no dep
 | `js/i18n.js` | Russian dictionary |
 
 `node tests/sim.js 20 normal hard` plays 20 AI games (White normal, Black hard) and checks that the state stays consistent.
+
+## Feedback and license
+
+Ideas and bugs go to [Issues](https://github.com/bukov-ka/ChessDuel/issues). The code is under the [MIT license](LICENSE).
